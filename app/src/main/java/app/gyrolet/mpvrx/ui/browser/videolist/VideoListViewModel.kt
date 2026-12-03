@@ -64,6 +64,7 @@ data class VideoWithPlaybackInfo(
   val progressPercentage: Float? = null, // 0.0 to 1.0
   val isOldAndUnplayed: Boolean = false, // true while the NEW badge is eligible
   val isWatched: Boolean = false, // true once the configured watched threshold is reached
+  val lastViewedAtMillis: Long? = null,
 )
 
 // Match PlayerActivity: MediaStore items with a real path use local identity; SAF documents
@@ -129,14 +130,16 @@ internal fun buildVideoWithPlaybackInfo(
           (watchedThreshold > 0 && progressValue != null && progressValue >= watchedThreshold / 100f)
       )
   val newLabelWindowMillis = newLabelDays.toLong() * 24L * 60L * 60L * 1000L
-  val videoAgeMillis = currentTimeMillis - video.dateModified * 1000L
+  val videoAgeMillis = currentTimeMillis - video.dateAdded * 1000L
   val isWithinNewLabelWindow = newLabelDays == 0 || videoAgeMillis <= newLabelWindowMillis
+
+  val hasPlaybackStarted = (playbackState?.lastPosition ?: 0) > 0 || (progressValue ?: 0f) > 0.005f
 
   return VideoWithPlaybackInfo(
     video = displayVideo,
     timeRemaining = playbackState?.timeRemaining?.toLong(),
     progressPercentage = progressValue?.takeIf { !video.isAudio && it in 0.01f..0.99f },
-    isOldAndUnplayed = !video.isAudio && !isWatched && (playbackState?.newLabelOverride ?: isWithinNewLabelWindow),
+    isOldAndUnplayed = !video.isAudio && !isWatched && !hasPlaybackStarted && (playbackState?.newLabelOverride ?: isWithinNewLabelWindow),
     isWatched = isWatched,
   )
 }
@@ -227,6 +230,13 @@ class VideoListViewModel(
         if (_videos.value.isNotEmpty()) {
           updatePlaybackInfo(mediaIdentifier)
         }
+      }
+    }
+
+    // Keep the eye/relative-viewed label current when the player records a new history entry.
+    viewModelScope.launch(Dispatchers.IO) {
+      recentlyPlayedRepository.observeRecentlyPlayed(limit = 500).collectLatest {
+        if (_videos.value.isNotEmpty()) loadPlaybackInfo(_videos.value)
       }
     }
     viewModelScope.launch {
@@ -486,6 +496,7 @@ class VideoListViewModel(
           videoPlaybackIdentifiers(video).forEach { identifier -> put(identifier, index) }
         }
       }
+    val recentHistory = recentlyPlayedRepository.getRecentlyPlayed(limit = 500)
     val videosWithInfo =
       videos.map { video ->
         buildVideoWithPlaybackInfo(
@@ -494,6 +505,10 @@ class VideoListViewModel(
           currentTimeMillis = now,
           newLabelDays = newLabelDays,
           watchedThreshold = watchedThreshold,
+        ).copy(
+          lastViewedAtMillis = recentHistory.firstOrNull { entry ->
+            RecentlyPlayedOps.matchesVideoPath(entry.filePath, video)
+          }?.timestamp,
         )
       }
     _videosWithPlaybackInfo.value = videosWithInfo

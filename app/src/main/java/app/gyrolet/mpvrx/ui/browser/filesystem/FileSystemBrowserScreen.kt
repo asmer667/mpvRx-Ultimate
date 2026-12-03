@@ -1501,6 +1501,13 @@ private fun FileSystemBrowserContent(
   val gesturePreferences = koinInject<GesturePreferences>()
   val browserPreferences = koinInject<BrowserPreferences>()
   val appearancePreferences = koinInject<AppearancePreferences>()
+  val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+  val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+  val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
+  val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+  val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+
   val thumbnailRepository = koinInject<app.gyrolet.mpvrx.domain.thumbnail.ThumbnailRepository>()
   val mediaLayoutMode by browserPreferences.mediaLayoutMode.collectAsState()
   val musicCoverArtSize by browserPreferences.musicCoverArtSize.collectAsState()
@@ -1562,6 +1569,13 @@ private fun FileSystemBrowserContent(
         thumbnailGenerator = thumbnailGenerator,
         swipeLeft = swipeLeft,
         swipeRight = swipeRight,
+      
+        capsuleStyle = videoCapsuleStyle,
+        capsuleOpacity = videoCapsuleOpacity.coerceIn(0f, 1f),
+        cardColorMode = videoCardColorMode,
+        cardHue = videoCardHue,
+        cardSaturation = videoCardSaturation,
+        cardBrightness = videoCardBrightness,
       )
     }
 
@@ -2036,6 +2050,13 @@ private fun FileSystemSearchContent(
   val gesturePreferences = koinInject<GesturePreferences>()
   val browserPreferences = koinInject<BrowserPreferences>()
   val appearancePreferences = koinInject<AppearancePreferences>()
+  val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+  val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+  val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
+  val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+  val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+
   val musicCoverArtSize by browserPreferences.musicCoverArtSize.collectAsState()
   val audioCoverArtSizePx = with(LocalDensity.current) { musicCoverArtSize.dp.roundToPx() }
   val tapThumbnailToSelect by gesturePreferences.tapThumbnailToSelect.collectAsState()
@@ -2095,6 +2116,13 @@ private fun FileSystemSearchContent(
         thumbnailGenerator = thumbnailGenerator,
         swipeLeft = swipeLeft,
         swipeRight = swipeRight,
+      
+        capsuleStyle = videoCapsuleStyle,
+        capsuleOpacity = videoCapsuleOpacity.coerceIn(0f, 1f),
+        cardColorMode = videoCardColorMode,
+        cardHue = videoCardHue,
+        cardSaturation = videoCardSaturation,
+        cardBrightness = videoCardBrightness,
       )
     }
 

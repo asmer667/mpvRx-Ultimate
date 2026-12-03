@@ -855,6 +855,13 @@ internal fun VideoListContent(
   val gesturePreferences = koinInject<GesturePreferences>()
   val browserPreferences = koinInject<BrowserPreferences>()
   val appearancePreferences = koinInject<AppearancePreferences>()
+  val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+  val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+  val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
+  val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+  val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+
   val musicGridCoverArtSize by browserPreferences.musicGridCoverArtSize.collectAsState()
   val configuration = androidx.compose.ui.platform.LocalConfiguration.current
   val density = LocalDensity.current
@@ -935,6 +942,13 @@ internal fun VideoListContent(
         thumbnailGenerator = thumbnailGenerator,
         swipeLeft = swipeLeft,
         swipeRight = swipeRight,
+
+        capsuleStyle = videoCapsuleStyle,
+        capsuleOpacity = videoCapsuleOpacity.coerceIn(0f, 1f),
+        cardColorMode = videoCardColorMode,
+        cardHue = videoCardHue,
+        cardSaturation = videoCardSaturation,
+        cardBrightness = videoCardBrightness,
       )
     }
 
@@ -1186,6 +1200,7 @@ internal fun VideoListContent(
                       },
                     isOldAndUnplayed = videoWithInfo.isOldAndUnplayed,
                     isWatched = videoWithInfo.isWatched,
+                    lastViewedAtMillis = videoWithInfo.lastViewedAtMillis,
                     isPinned = videoWithInfo.video.path in pinnedVideoPaths,
                     onClick = { onVideoClick(videoWithInfo.video) },
                     onLongClick = if (archiveFolder) null else ({ onVideoLongClick(videoWithInfo.video) }),
@@ -1257,6 +1272,7 @@ internal fun VideoListContent(
                       },
                     isOldAndUnplayed = videoWithInfo.isOldAndUnplayed,
                     isWatched = videoWithInfo.isWatched,
+                    lastViewedAtMillis = videoWithInfo.lastViewedAtMillis,
                     isPinned = videoWithInfo.video.path in pinnedVideoPaths,
                     onClick = { onVideoClick(videoWithInfo.video) },
                     onLongClick = if (archiveFolder) null else ({ onVideoLongClick(videoWithInfo.video) }),

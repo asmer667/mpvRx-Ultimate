@@ -215,6 +215,13 @@ object FolderListScreen : Screen {
     val gesturePreferences = koinInject<GesturePreferences>()
     val foldersPreferences = koinInject<FoldersPreferences>()
     val appearancePreferences = koinInject<AppearancePreferences>()
+  val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+  val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+  val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
+  val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+  val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+
     val showQuickPlayFab by appearancePreferences.showQuickPlayFab.collectAsState()
     val quickPlayFabDirect by appearancePreferences.quickPlayFabDirect.collectAsState()
 
@@ -1916,6 +1923,13 @@ private fun SearchResultsContent(
   val swipePlaybackInfo = rememberSwipePlaybackInfo(videos)
   val browserPreferences = koinInject<BrowserPreferences>()
   val appearancePreferences = koinInject<AppearancePreferences>()
+  val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+  val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+  val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
+  val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+  val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+
   val musicCoverArtSize by browserPreferences.musicCoverArtSize.collectAsState()
   val audioCoverArtSizePx = with(LocalDensity.current) { musicCoverArtSize.dp.roundToPx() }
   val showVideoThumbnails by browserPreferences.showVideoThumbnails.collectAsState()
@@ -1974,6 +1988,13 @@ private fun SearchResultsContent(
         thumbnailGenerator = thumbnailGenerator,
         swipeLeft = swipeLeft,
         swipeRight = swipeRight,
+      
+        capsuleStyle = videoCapsuleStyle,
+        capsuleOpacity = videoCapsuleOpacity.coerceIn(0f, 1f),
+        cardColorMode = videoCardColorMode,
+        cardHue = videoCardHue,
+        cardSaturation = videoCardSaturation,
+        cardBrightness = videoCardBrightness,
       )
     }
 

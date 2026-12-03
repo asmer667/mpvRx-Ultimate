@@ -100,6 +100,14 @@ data class VideoCardUiConfig(
   val swipeLeft: VideoSwipeAction = VideoSwipeAction.AddToPlaylist,
   val swipeRight: VideoSwipeAction = VideoSwipeAction.ToggleWatched,
   val thumbnailGenerator: ThumbnailGenerator = ThumbnailGenerator.Auto,
+  val cardShapeStyle: CardShapeStyle = CardShapeStyle.ORIGINAL,
+  val cardSurfaceOpacity: Float = 1f,
+  val cardColorMode: CardColorMode = CardColorMode.MATERIAL_YOU,
+  val cardHue: Float = 265f,
+  val cardSaturation: Float = 0.18f,
+  val cardBrightness: Float = 0.18f,
+  val capsuleStyle: MetadataCapsuleStyle = MetadataCapsuleStyle.ORIGINAL,
+  val capsuleOpacity: Float = 1f,
 )
 
 /** Hoist this once per screen and pass the result to every card rather than collecting per item. */
@@ -125,6 +133,14 @@ fun rememberVideoCardUiConfig(): VideoCardUiConfig {
   val thumbnailGenerator by browserPreferences.thumbnailGenerator.collectAsState()
   val swipeLeft by browserPreferences.videoSwipeLeft.collectAsState()
   val swipeRight by browserPreferences.videoSwipeRight.collectAsState()
+  val cardShapeStyle by appearancePreferences.videoCardShapeStyle.collectAsState()
+  val cardSurfaceOpacity by appearancePreferences.videoCardSurfaceOpacity.collectAsState()
+  val cardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+  val cardHue by appearancePreferences.videoCardHue.collectAsState()
+  val cardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+  val cardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+  val capsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val capsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
 
   return remember(
     unlimitedNameLines,
@@ -144,6 +160,14 @@ fun rememberVideoCardUiConfig(): VideoCardUiConfig {
     thumbnailGenerator,
     swipeLeft,
     swipeRight,
+    cardShapeStyle,
+    cardSurfaceOpacity,
+    cardColorMode,
+    cardHue,
+    cardSaturation,
+    cardBrightness,
+    capsuleStyle,
+    capsuleOpacity,
   ) {
     VideoCardUiConfig(
       unlimitedNameLines = unlimitedNameLines,
@@ -163,6 +187,14 @@ fun rememberVideoCardUiConfig(): VideoCardUiConfig {
       thumbnailGenerator = thumbnailGenerator,
       swipeLeft = swipeLeft,
       swipeRight = swipeRight,
+      cardShapeStyle = cardShapeStyle,
+      cardSurfaceOpacity = cardSurfaceOpacity.coerceIn(0f, 1f),
+      cardColorMode = cardColorMode,
+      cardHue = cardHue,
+      cardSaturation = cardSaturation,
+      cardBrightness = cardBrightness,
+      capsuleStyle = capsuleStyle,
+      capsuleOpacity = capsuleOpacity.coerceIn(0f, 1f),
     )
   }
 }
@@ -171,9 +203,13 @@ fun rememberVideoCardUiConfig(): VideoCardUiConfig {
 private fun VideoTopStartBadges(
   isPinned: Boolean,
   showNewLabel: Boolean,
+  isWatched: Boolean,
+  hasProgress: Boolean,
+  capsuleStyle: MetadataCapsuleStyle,
+  capsuleOpacity: Float,
   modifier: Modifier = Modifier,
 ) {
-  if (!isPinned && !showNewLabel) return
+  if (!isPinned && !showNewLabel && !isWatched && !hasProgress) return
   Row(
     modifier = modifier,
     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -198,13 +234,26 @@ private fun VideoTopStartBadges(
       Box(
         modifier =
           Modifier
-            .cardOverlay(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+            .cardOverlay(shape = rememberMetadataCapsuleShape(MetadataCapsuleKind.STATUS, capsuleStyle), containerColor = metadataCapsuleColor(MaterialTheme.colorScheme.tertiaryContainer, capsuleOpacity))
             .padding(horizontal = 8.dp, vertical = 3.dp),
       ) {
         Text(
           text = stringResource(R.string.video_label_new),
           style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
           color = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+      }
+    }
+    if (!showNewLabel && (isWatched || hasProgress)) {
+      val statusColor = if (isWatched) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer
+      val statusTextColor = if (isWatched) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSecondaryContainer
+      Box(
+        modifier = Modifier.cardOverlay(shape = rememberMetadataCapsuleShape(MetadataCapsuleKind.STATUS, capsuleStyle), containerColor = metadataCapsuleColor(statusColor, capsuleOpacity)).padding(horizontal = 8.dp, vertical = 3.dp),
+      ) {
+        Text(
+          text = stringResource(if (isWatched) R.string.video_label_finished else R.string.video_label_continue),
+          style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+          color = statusTextColor,
         )
       }
     }
@@ -222,6 +271,7 @@ fun VideoCard(
   progressPercentage: Float? = null,
   isOldAndUnplayed: Boolean = false,
   isWatched: Boolean = false,
+  lastViewedAtMillis: Long? = null,
   isPinned: Boolean = false,
   onThumbClick: () -> Unit = {},
   isGridMode: Boolean = false,
@@ -310,7 +360,8 @@ fun VideoCard(
   val hasFramerateMetadataChip =
     !isGridMode && showFramerateInResolution && hasFps && !(showResolutionChip && hasResolution)
   val hasMetadataChips =
-    sourceLabel != null ||
+    (lastViewedAtMillis ?: 0L) > 0L ||
+      sourceLabel != null ||
       hasCodecChip ||
       hasSubtitleChips ||
       hasSizeChip ||
@@ -350,7 +401,8 @@ fun VideoCard(
     mutableStateOf<Bitmap?>(null)
   }
 
-  val cardShape = rememberMediaSelectionShape(isSelected, isGridMode, selectionNeighbors)
+  val selectionShape = rememberMediaSelectionShape(isSelected, isGridMode, selectionNeighbors)
+  val cardShape = if (isSelected) selectionShape else rememberCardShape(resolvedUiConfig.cardShapeStyle, selectionShape)
   val (swipeLeftAction, swipeRightAction) =
     rememberSwipeActions(video.isAudio, resolvedUiConfig.swipeLeft, resolvedUiConfig.swipeRight)
 
@@ -397,7 +449,30 @@ fun VideoCard(
           Modifier
             .matchParentSize()
             .clip(cardShape)
+            .background(
+              resolveCardContainerColor(
+                resolvedUiConfig.cardColorMode,
+                resolvedUiConfig.cardHue,
+                resolvedUiConfig.cardSaturation,
+                resolvedUiConfig.cardBrightness,
+              ).copy(alpha = resolvedUiConfig.cardSurfaceOpacity),
+            ),
+      )
+      Box(
+        modifier =
+          Modifier
+            .matchParentSize()
+            .clip(cardShape)
             .background(selectionContainerColor),
+      )
+      Box(
+        modifier = Modifier
+          .matchParentSize()
+          .clip(cardShape)
+          .cardShapeDecoration(
+            resolveCardShapeStyle(resolvedUiConfig.cardShapeStyle, CardShapeSession.generation.intValue),
+            MaterialTheme.colorScheme.primary,
+          ),
       )
 
       if (isGridMode) {
@@ -544,6 +619,10 @@ fun VideoCard(
               // pinned, not anything about the current selection.
               isPinned = isPinned,
               showNewLabel = showUnplayedOldVideoLabel && isOldAndUnplayed && !showSelectionBadge,
+              isWatched = isWatched && !showSelectionBadge,
+              hasProgress = (progressPercentage ?: 0f) > 0.005f && !isWatched && !showSelectionBadge,
+              capsuleStyle = resolvedUiConfig.capsuleStyle,
+              capsuleOpacity = resolvedUiConfig.capsuleOpacity,
               modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
             )
 
@@ -579,7 +658,7 @@ fun VideoCard(
                   Modifier
                     .align(Alignment.BottomEnd)
                     .padding(6.dp)
-                    .cardOverlay()
+                    .cardOverlay(shape = rememberMetadataCapsuleShape(MetadataCapsuleKind.DURATION, resolvedUiConfig.capsuleStyle), containerColor = metadataCapsuleColor(Color.Black.copy(alpha = 0.72f), resolvedUiConfig.capsuleOpacity))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
               ) {
                 Text(
@@ -598,7 +677,7 @@ fun VideoCard(
                   Modifier
                     .align(Alignment.BottomStart)
                     .padding(6.dp)
-                    .cardOverlay()
+                    .cardOverlay(shape = rememberMetadataCapsuleShape(MetadataCapsuleKind.RESOLUTION, resolvedUiConfig.capsuleStyle), containerColor = metadataCapsuleColor(Color.Black.copy(alpha = 0.72f), resolvedUiConfig.capsuleOpacity))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
               ) {
                 Text(
@@ -662,6 +741,12 @@ fun VideoCard(
           if (!sourceSubtitle.isNullOrBlank()) {
             Text(
               text = sourceSubtitle,
+              modifier = Modifier
+                .background(
+                  metadataCapsuleColor(MaterialTheme.colorScheme.surfaceContainerHigh, resolvedUiConfig.capsuleOpacity),
+                  rememberMetadataCapsuleShape(MetadataCapsuleKind.PATH, resolvedUiConfig.capsuleStyle),
+                )
+                .padding(horizontal = 8.dp, vertical = 4.dp),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
@@ -679,8 +764,11 @@ fun VideoCard(
                 androidx.compose.foundation.layout.Arrangement
                   .spacedBy(4.dp),
             ) {
+              lastViewedAtMillis?.takeIf { it > 0L }?.let { timestamp ->
+                LastViewedChip(timestampMillis = timestamp, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
+              }
               if (sourceLabel != null) {
-                SourceChip(label = sourceLabel, color = sourceColor ?: MaterialTheme.colorScheme.surfaceContainerHigh)
+                SourceChip(label = sourceLabel, color = sourceColor ?: MaterialTheme.colorScheme.surfaceContainerHigh, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
               }
               if (hasSubtitleChips) {
                 val subBgDark = MaterialTheme.colorScheme.primary.luminance() < 0.45f
@@ -690,8 +778,8 @@ fun VideoCard(
                     modifier =
                       Modifier
                         .background(
-                          MaterialTheme.colorScheme.primary,
-                          AppShapeScale.small,
+                          metadataCapsuleColor(MaterialTheme.colorScheme.primary, resolvedUiConfig.capsuleOpacity),
+                          rememberMetadataCapsuleShape(MetadataCapsuleKind.SUBTITLE, resolvedUiConfig.capsuleStyle),
                         ).padding(horizontal = 8.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                   ) {
@@ -720,10 +808,10 @@ fun VideoCard(
                   modifier =
                     Modifier
                       .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
+                        metadataCapsuleColor(MaterialTheme.colorScheme.tertiaryContainer, resolvedUiConfig.capsuleOpacity),
+                        rememberMetadataCapsuleShape(MetadataCapsuleKind.SIZE, resolvedUiConfig.capsuleStyle),
                       ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
+                  color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
               }
 
@@ -735,10 +823,10 @@ fun VideoCard(
                     modifier =
                       Modifier
                         .background(
-                          MaterialTheme.colorScheme.surfaceContainerHigh,
-                          AppShapeScale.small,
+                          metadataCapsuleColor(MaterialTheme.colorScheme.secondaryContainer, resolvedUiConfig.capsuleOpacity),
+                          rememberMetadataCapsuleShape(MetadataCapsuleKind.RESOLUTION, resolvedUiConfig.capsuleStyle),
                         ).padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
                   )
                 }
               }
@@ -749,10 +837,10 @@ fun VideoCard(
                   modifier =
                     Modifier
                       .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
+                        metadataCapsuleColor(MaterialTheme.colorScheme.primaryContainer, resolvedUiConfig.capsuleOpacity),
+                        rememberMetadataCapsuleShape(MetadataCapsuleKind.FRAMERATE, resolvedUiConfig.capsuleStyle),
                       ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
+                  color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
               }
 
@@ -763,8 +851,8 @@ fun VideoCard(
                   modifier =
                     Modifier
                       .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
+                        metadataCapsuleColor(MaterialTheme.colorScheme.surfaceContainerHigh, resolvedUiConfig.capsuleOpacity),
+                        rememberMetadataCapsuleShape(MetadataCapsuleKind.DATE, resolvedUiConfig.capsuleStyle),
                       ).padding(horizontal = 8.dp, vertical = 4.dp),
                   color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -914,6 +1002,10 @@ fun VideoCard(
               // pinned, not anything about the current selection.
               isPinned = isPinned,
               showNewLabel = showUnplayedOldVideoLabel && isOldAndUnplayed && !showSelectionBadge,
+              isWatched = isWatched && !showSelectionBadge,
+              hasProgress = (progressPercentage ?: 0f) > 0.005f && !isWatched && !showSelectionBadge,
+              capsuleStyle = resolvedUiConfig.capsuleStyle,
+              capsuleOpacity = resolvedUiConfig.capsuleOpacity,
               modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
             )
 
@@ -935,7 +1027,7 @@ fun VideoCard(
                   Modifier
                     .align(Alignment.BottomEnd)
                     .padding(6.dp)
-                    .cardOverlay()
+                    .cardOverlay(shape = rememberMetadataCapsuleShape(MetadataCapsuleKind.DURATION, resolvedUiConfig.capsuleStyle), containerColor = metadataCapsuleColor(Color.Black.copy(alpha = 0.72f), resolvedUiConfig.capsuleOpacity))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
               ) {
                 Text(
@@ -1024,8 +1116,11 @@ fun VideoCard(
                   androidx.compose.foundation.layout.Arrangement
                     .spacedBy(4.dp),
               ) {
+                lastViewedAtMillis?.takeIf { it > 0L }?.let { timestamp ->
+                  LastViewedChip(timestampMillis = timestamp, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
+                }
                 if (sourceLabel != null) {
-                  SourceChip(label = sourceLabel, color = sourceColor ?: MaterialTheme.colorScheme.surfaceContainerHigh)
+                  SourceChip(label = sourceLabel, color = sourceColor ?: MaterialTheme.colorScheme.surfaceContainerHigh, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
                 }
                 if (showCodecSupportIndicator && !video.isAudio && video.videoCodec.isNotBlank()) {
                   CodecSupportIndicator(video = video)
@@ -1068,10 +1163,10 @@ fun VideoCard(
                     modifier =
                       Modifier
                         .background(
-                          MaterialTheme.colorScheme.surfaceContainerHigh,
-                          AppShapeScale.small,
+                          metadataCapsuleColor(MaterialTheme.colorScheme.tertiaryContainer, resolvedUiConfig.capsuleOpacity),
+                          rememberMetadataCapsuleShape(MetadataCapsuleKind.SIZE, resolvedUiConfig.capsuleStyle),
                         ).padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
                   )
                 }
                 // Resolution and Framerate logic (List view)
@@ -1083,10 +1178,10 @@ fun VideoCard(
                       modifier =
                         Modifier
                           .background(
-                            MaterialTheme.colorScheme.surfaceContainerHigh,
-                            AppShapeScale.small,
+                            metadataCapsuleColor(MaterialTheme.colorScheme.secondaryContainer, resolvedUiConfig.capsuleOpacity),
+                            rememberMetadataCapsuleShape(MetadataCapsuleKind.RESOLUTION, resolvedUiConfig.capsuleStyle),
                           ).padding(horizontal = 8.dp, vertical = 4.dp),
-                      color = MaterialTheme.colorScheme.onSurface,
+                      color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                   }
                 }
@@ -1098,10 +1193,10 @@ fun VideoCard(
                     modifier =
                       Modifier
                         .background(
-                          MaterialTheme.colorScheme.surfaceContainerHigh,
-                          AppShapeScale.small,
+                          metadataCapsuleColor(MaterialTheme.colorScheme.primaryContainer, resolvedUiConfig.capsuleOpacity),
+                          rememberMetadataCapsuleShape(MetadataCapsuleKind.FRAMERATE, resolvedUiConfig.capsuleStyle),
                         ).padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                   )
                 }
 
@@ -1112,8 +1207,8 @@ fun VideoCard(
                     modifier =
                       Modifier
                         .background(
-                          MaterialTheme.colorScheme.surfaceContainerHigh,
-                          AppShapeScale.small,
+                          metadataCapsuleColor(MaterialTheme.colorScheme.surfaceContainerHigh, resolvedUiConfig.capsuleOpacity),
+                          rememberMetadataCapsuleShape(MetadataCapsuleKind.DATE, resolvedUiConfig.capsuleStyle),
                         ).padding(horizontal = 8.dp, vertical = 4.dp),
                     color = MaterialTheme.colorScheme.onSurface,
                   )
@@ -1208,6 +1303,40 @@ private val CARD_DATE_FORMATTER: java.time.format.DateTimeFormatter =
   java.time.format.DateTimeFormatter
     .ofPattern("MMM dd, yyyy")
     .withZone(java.time.ZoneId.systemDefault())
+
+
+@Composable
+private fun LastViewedChip(
+  timestampMillis: Long,
+  capsuleStyle: MetadataCapsuleStyle,
+  capsuleOpacity: Float,
+) {
+  val elapsedMinutes = ((System.currentTimeMillis() - timestampMillis).coerceAtLeast(0L) / 60_000L)
+  val label = when {
+    elapsedMinutes < 1L -> stringResource(R.string.video_last_viewed_just_now)
+    elapsedMinutes < 60L -> stringResource(R.string.video_last_viewed_minutes, elapsedMinutes.toInt())
+    elapsedMinutes < 1_440L -> stringResource(R.string.video_last_viewed_hours, (elapsedMinutes / 60L).toInt())
+    else -> stringResource(R.string.video_last_viewed_days, (elapsedMinutes / 1_440L).toInt())
+  }
+  Row(
+    modifier = Modifier
+      .background(
+        metadataCapsuleColor(MaterialTheme.colorScheme.surfaceContainerHigh, capsuleOpacity),
+        rememberMetadataCapsuleShape(MetadataCapsuleKind.DATE, capsuleStyle),
+      )
+      .padding(horizontal = 7.dp, vertical = 4.dp),
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Icon(
+      imageVector = Icons.RoundedFilled.Visibility,
+      contentDescription = stringResource(R.string.video_last_viewed_content_description),
+      modifier = Modifier.size(13.dp),
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+  }
+}
 
 internal fun formatVideoCardDate(timestampSeconds: Long): String =
   CARD_DATE_FORMATTER.format(java.time.Instant.ofEpochSecond(timestampSeconds))

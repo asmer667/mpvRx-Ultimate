@@ -684,6 +684,7 @@ object MediaFileRepository : KoinComponent {
             MediaStore.Audio.Media.SIZE,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATE_MODIFIED,
+            MediaStore.Audio.Media.DATE_ADDED,
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
           )
@@ -702,6 +703,7 @@ object MediaFileRepository : KoinComponent {
             val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
             val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
+            val addedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
             var guard = 0
             while (cursor.moveToNext() && guard < limit) {
               guard++
@@ -738,7 +740,7 @@ object MediaFileRepository : KoinComponent {
                   size = cursor.getLong(sizeColumn),
                   sizeFormatted = VideoScanUtils.formatFileSize(cursor.getLong(sizeColumn)),
                   dateModified = cursor.getLong(dateColumn),
-                  dateAdded = cursor.getLong(dateColumn),
+                  dateAdded = cursor.getLong(addedColumn),
                   mimeType = FileTypeUtils.getMimeTypeFromExtension(file.extension.lowercase()),
                   bucketId = folderPath,
                   bucketDisplayName = folderName,
@@ -954,6 +956,10 @@ object MediaFileRepository : KoinComponent {
     val displayName = file.name
     val title = file.nameWithoutExtension
     val dateModified = file.lastModified() / 1000
+    val dateAdded = runCatching {
+      java.nio.file.Files.readAttributes(file.toPath(), java.nio.file.attribute.BasicFileAttributes::class.java)
+        .creationTime().toMillis() / 1000L
+    }.getOrDefault(0L)
 
     val extension = file.extension.lowercase()
     val mimeType = FileTypeUtils.getMimeTypeFromExtension(extension)
@@ -990,7 +996,7 @@ object MediaFileRepository : KoinComponent {
       size = size,
       sizeFormatted = VideoScanUtils.formatFileSize(size),
       dateModified = dateModified,
-      dateAdded = dateModified,
+      dateAdded = dateAdded,
       mimeType = mimeType,
       bucketId = bucketId,
       bucketDisplayName = bucketDisplayName,

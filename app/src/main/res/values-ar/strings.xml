@@ -86,6 +86,13 @@
   <string name="pref_tree_flatten_depth_summary">تم تخطي %1$s في كل خطوة تنقل للمجلدات ذات العنصر الوحيد</string>
   <string name="toast_playback_load_failed">تعذر تحميل هذا الرابط</string>
   <string name="video_label_new">جديد</string>
+  <string name="video_label_continue">متابعة</string>
+  <string name="video_label_finished">منتهي</string>
+  <string name="video_last_viewed_content_description">وقت آخر مشاهدة</string>
+  <string name="video_last_viewed_just_now">شوهد الآن</string>
+  <string name="video_last_viewed_minutes">شوهد قبل %1$d دقيقة</string>
+  <string name="video_last_viewed_hours">شوهد قبل %1$d ساعة</string>
+  <string name="video_last_viewed_days">شوهد قبل %1$d يوم</string>
   <string name="video_label_watched">تمت المشاهدة</string>
   <string name="video_action_mark_watched">وضع علامة تمت المشاهدة</string><string name="video_action_mark_unwatched">وضع علامة لم تتم المشاهدة</string>
   <!-- Theme names -->
@@ -3177,4 +3184,30 @@
   <string name="floating_lyrics_turn_off">إيقاف الكلمات العائمة</string>
   <string name="floating_lyrics_never">أبداً</string>
   <string name="toast_media_file_missing">هذا الملف لم يعد موجودًا؛ سيتم تحديث القائمة.</string>
+  <string name="pref_card_design_library">مكتبة تصميم البطاقات</string>
+  <string name="pref_video_card_shape">شكل بطاقة الفيديو</string>
+  <string name="pref_video_card_opacity">شفافية بطاقة الفيديو</string>
+  <string name="pref_folder_card_shape">شكل بطاقة المجلد</string>
+  <string name="pref_folder_icon_container">حاوية أيقونة المجلد</string>
+  <string name="pref_folder_icon_container_opacity">شفافية حاوية أيقونة المجلد</string>
+  <string name="pref_folder_icon_opacity">شفافية أيقونة المجلد</string>
+  <string name="pref_folder_icon_custom_color">استخدام لون مخصص لأيقونة المجلد</string>
+  <string name="pref_folder_icon_hue">درجة لون أيقونة المجلد</string>
+  <string name="pref_folder_icon_saturation">تشبع لون أيقونة المجلد</string>
+  <string name="pref_folder_icon_lightness">سطوع لون أيقونة المجلد</string>
+  <string name="pref_video_card_color_mode">نمط لون بطاقة الفيديو</string>
+  <string name="pref_folder_card_color_mode">نمط لون بطاقة المجلد</string>
+  <string name="pref_card_color_hue">درجة اللون المخصص</string>
+  <string name="pref_card_color_saturation">تشبع اللون المخصص</string>
+  <string name="pref_card_color_brightness">سطوع اللون المخصص</string>
+  <string name="pref_metadata_capsule_library">مكتبة تصميم كبسولات المعلومات</string>
+  <string name="pref_metadata_capsule_opacity">شفافية كبسولات المعلومات</string>
+  <string name="pref_browser_bars_category">أشرطة التصفح</string>
+  <string name="pref_metadata_capsules_category">كبسولات المعلومات</string>
+  <string name="pref_browser_top_bar_style">مكتبة تصميم الشريط العلوي</string>
+  <string name="pref_browser_bottom_bar_style">مكتبة تصميم الشريط السفلي</string>
+  <string name="pref_folder_icon_library">مكتبة أيقونات المجلدات</string>
+  <string name="pref_folder_card_opacity">شفافية بطاقة المجلد</string>
+  <string name="pref_tv_double_back_exit_title">اضغط على زر الرجوع مرتين للخروج</string>
+  <string name="pref_tv_double_back_exit_summary">طلب التأكيد مرة أخرى قبل مغادرة المشغّل أو إغلاق التطبيق</string>
 </resources>

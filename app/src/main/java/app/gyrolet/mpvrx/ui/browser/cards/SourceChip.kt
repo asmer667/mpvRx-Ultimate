@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.domain.network.NetworkProtocol
-import app.gyrolet.mpvrx.ui.theme.AppShapeScale
 
 /**
  * Colored label identifying where a video comes from, followed by its path on the card.
@@ -33,13 +32,15 @@ fun SourceChip(
   label: String,
   color: Color,
   modifier: Modifier = Modifier,
+  capsuleStyle: MetadataCapsuleStyle = MetadataCapsuleStyle.ORIGINAL,
+  capsuleOpacity: Float = 1f,
 ) {
   Text(
     text = label,
     style = MaterialTheme.typography.labelSmall,
     modifier =
       modifier
-        .background(color, AppShapeScale.small)
+        .background(metadataCapsuleColor(color, capsuleOpacity), rememberMetadataCapsuleShape(MetadataCapsuleKind.SOURCE, capsuleStyle))
         .padding(horizontal = 8.dp, vertical = 4.dp),
     // Chosen from the background rather than fixed to white: callers fall back to a light surface
     // colour when they have no source colour, where white text would be unreadable.

@@ -3,13 +3,25 @@
 package app.gyrolet.mpvrx.ui.browser.cards
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
@@ -18,6 +30,7 @@ import app.gyrolet.mpvrx.presentation.components.rememberAssetLogoPainter
 import app.gyrolet.mpvrx.ui.icons.AppIcon
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
+import androidx.compose.runtime.getValue
 import app.gyrolet.mpvrx.utils.media.ScopedHiddenFolderScanner
 import java.util.Locale
 
@@ -252,6 +265,114 @@ private val APP_NAME_PREFIXES: List<Pair<String, FolderEmblem>> =
     "newpipe" to FolderEmblem.NewPipe,
   )
 
+
+internal fun folderIconGlyph(style: FolderIconStyle): AppIcon {
+  return when (style) {
+    FolderIconStyle.ORIGINAL -> Icons.RoundedFilled.Folder
+    FolderIconStyle.CLASSIC -> Icons.RoundedFilled.DriveFileMove
+    FolderIconStyle.OPEN -> Icons.RoundedFilled.FolderOpen
+    FolderIconStyle.ZIP -> Icons.RoundedFilled.FolderZip
+    FolderIconStyle.NEW_FOLDER -> Icons.RoundedFilled.CreateNewFolder
+    FolderIconStyle.UPLOAD -> Icons.RoundedFilled.DriveFolderUpload
+    FolderIconStyle.DISABLED -> Icons.RoundedFilled.FolderOff
+    FolderIconStyle.HOME -> Icons.RoundedFilled.Home
+    FolderIconStyle.MOVIE -> Icons.RoundedFilled.Movie
+    FolderIconStyle.VIDEO_LIBRARY -> Icons.RoundedFilled.VideoLibrary
+    FolderIconStyle.VIDEOCAM -> Icons.RoundedFilled.Videocam
+    FolderIconStyle.IMAGE -> Icons.RoundedFilled.Image
+    FolderIconStyle.CAMERA -> Icons.RoundedFilled.CameraAlt
+    FolderIconStyle.MUSIC -> Icons.RoundedFilled.Audiotrack
+    FolderIconStyle.PLAYLIST -> Icons.RoundedFilled.QueueMusic
+    FolderIconStyle.BOOK -> Icons.RoundedFilled.MenuBook
+    FolderIconStyle.ARTICLE -> Icons.RoundedFilled.Article
+    FolderIconStyle.FILE -> Icons.RoundedFilled.InsertDriveFile
+    FolderIconStyle.FILE_OPEN -> Icons.RoundedFilled.FileOpen
+    FolderIconStyle.FILE_DOWNLOAD -> Icons.RoundedFilled.FileDownload
+    FolderIconStyle.FILE_UPLOAD -> Icons.RoundedFilled.FileUpload
+    FolderIconStyle.DOWNLOAD -> Icons.RoundedFilled.Download
+    FolderIconStyle.CLOUD_DOWNLOAD -> Icons.RoundedFilled.CloudDownload
+    FolderIconStyle.SD_CARD -> Icons.RoundedFilled.SdCard
+    FolderIconStyle.USB -> Icons.RoundedFilled.Usb
+    FolderIconStyle.MEMORY -> Icons.RoundedFilled.Memory
+    FolderIconStyle.GRID -> Icons.RoundedFilled.GridView
+    FolderIconStyle.LIST -> Icons.RoundedFilled.ViewList
+    FolderIconStyle.MODULES -> Icons.RoundedFilled.ViewModule
+    FolderIconStyle.QUILT -> Icons.RoundedFilled.ViewQuilt
+    FolderIconStyle.SUBSCRIPTIONS -> Icons.RoundedFilled.Subscriptions
+    FolderIconStyle.BOOKMARKS -> Icons.RoundedFilled.Bookmarks
+    FolderIconStyle.BOOKMARK -> Icons.RoundedFilled.Bookmark
+    FolderIconStyle.STAR -> Icons.RoundedFilled.Star
+    FolderIconStyle.FAVORITE -> Icons.RoundedFilled.Favorite
+    FolderIconStyle.HISTORY -> Icons.RoundedFilled.History
+    FolderIconStyle.RECENT -> Icons.RoundedFilled.AccessTime
+    FolderIconStyle.CALENDAR -> Icons.RoundedFilled.CalendarToday
+    FolderIconStyle.NOTIFICATIONS -> Icons.RoundedFilled.Notifications
+    FolderIconStyle.LOCKED -> Icons.RoundedFilled.Lock
+    FolderIconStyle.UNLOCKED -> Icons.RoundedFilled.LockOpen
+    FolderIconStyle.SECURITY -> Icons.RoundedFilled.Security
+    FolderIconStyle.PALETTE -> Icons.RoundedFilled.Palette
+    FolderIconStyle.PERSON -> Icons.RoundedFilled.Person
+    FolderIconStyle.TREE -> Icons.RoundedFilled.AccountTree
+    FolderIconStyle.SMART_DISPLAY -> Icons.RoundedFilled.SmartDisplay
+    FolderIconStyle.TELEVISION -> Icons.RoundedFilled.Tv
+    FolderIconStyle.JELLYFIN -> Icons.RoundedFilled.Jellyfin
+    FolderIconStyle.SEERR -> Icons.RoundedFilled.Seerr
+    FolderIconStyle.AUDIOBOOKSHELF -> Icons.RoundedFilled.Audiobookshelf
+    FolderIconStyle.RANDOM, FolderIconStyle.AUTO -> Icons.RoundedFilled.Folder
+  }
+}
+
+@Composable
+internal fun rememberFolderIconGlyph(style: FolderIconStyle): AppIcon {
+  val sessionGeneration = CardShapeSession.generation.intValue
+  val resolvedStyle = remember(style, sessionGeneration) {
+    if (style == FolderIconStyle.RANDOM) {
+      val randomStyles = FolderIconStyle.entries.filterNot { it == FolderIconStyle.ORIGINAL || it == FolderIconStyle.RANDOM || it == FolderIconStyle.AUTO }
+      randomStyles[(sessionGeneration + 17) % randomStyles.size]
+    } else if (style == FolderIconStyle.AUTO) {
+      FolderIconStyle.ORIGINAL
+    } else {
+      style
+    }
+  }
+  return folderIconGlyph(resolvedStyle)
+}
+
+@Composable
+internal fun rememberFolderIconContainerShape(style: FolderIconContainerStyle): Shape {
+  val sessionGeneration = CardShapeSession.generation.intValue
+  val resolvedStyle = remember(style, sessionGeneration) {
+    if (style == FolderIconContainerStyle.RANDOM) {
+      val randomStyles = FolderIconContainerStyle.entries.filterNot { it == FolderIconContainerStyle.NONE || it == FolderIconContainerStyle.RANDOM || it == FolderIconContainerStyle.AUTO }
+      randomStyles[(sessionGeneration + 29) % randomStyles.size]
+    } else if (style == FolderIconContainerStyle.AUTO) {
+      FolderIconContainerStyle.ROUNDED
+    } else {
+      style
+    }
+  }
+  return when (resolvedStyle) {
+  FolderIconContainerStyle.NONE -> RoundedCornerShape(0.dp)
+  FolderIconContainerStyle.ROUNDED -> RoundedCornerShape(18.dp)
+  FolderIconContainerStyle.CIRCLE -> CircleShape
+  FolderIconContainerStyle.SQUIRCLE -> RoundedCornerShape(28.dp)
+  FolderIconContainerStyle.CUT -> CutCornerShape(10.dp)
+  FolderIconContainerStyle.PILL -> RoundedCornerShape(50)
+  FolderIconContainerStyle.HEXAGON -> GenericShape { size, _ ->
+    moveTo(size.width * 0.22f, 0f)
+    lineTo(size.width * 0.78f, 0f)
+    lineTo(size.width, size.height * 0.5f)
+    lineTo(size.width * 0.78f, size.height)
+    lineTo(size.width * 0.22f, size.height)
+    lineTo(0f, size.height * 0.5f)
+    close()
+  }
+  FolderIconContainerStyle.TICKET -> RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp)
+  FolderIconContainerStyle.RANDOM, FolderIconContainerStyle.AUTO -> RoundedCornerShape(18.dp)
+  else -> rememberCardShape(CardShapeStyle.valueOf(resolvedStyle.name), RoundedCornerShape(18.dp))
+  }
+}
+
 /**
  * The folder glyph shown when a folder has no thumbnail. Unless [customIcon] replaces it, a folder
  * with a well-known name carries its emblem, centred on the folder body at low opacity.
@@ -261,28 +382,53 @@ internal fun FolderPlaceholderIcon(
   name: String,
   path: String,
   customIcon: AppIcon?,
+  folderIconStyle: FolderIconStyle,
+  containerStyle: FolderIconContainerStyle,
+  containerOpacity: Float,
+  iconOpacity: Float,
+  customColorEnabled: Boolean,
+  iconHue: Float,
+  iconSaturation: Float,
+  iconLightness: Float,
   contentDescription: String?,
   tint: Color,
   modifier: Modifier = Modifier,
 ) {
   val emblem = remember(name, path, customIcon) { if (customIcon == null) folderEmblemFor(name, path) else null }
+  val selectedFolderGlyph = rememberFolderIconGlyph(folderIconStyle)
   val painter = emblem?.let { rememberAssetLogoPainter(it.assetPath) }
   val emblemColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = EMBLEM_ALPHA)
   val emblemFilter = remember(emblemColor) { ColorFilter.tint(emblemColor) }
-  Icon(
-    customIcon ?: Icons.RoundedFilled.Folder,
-    contentDescription = contentDescription,
-    modifier =
-      if (painter == null) {
-        modifier
-      } else {
-        modifier.drawWithContent {
+  val containerShape = rememberFolderIconContainerShape(containerStyle)
+  val selectedGlyphTint =
+    if (customColorEnabled && customIcon == null) {
+      Color.hsv(
+        hue = iconHue.coerceIn(0f, 360f),
+        saturation = iconSaturation.coerceIn(0f, 1f),
+        value = iconLightness.coerceIn(0f, 1f),
+        alpha = iconOpacity.coerceIn(0f, 1f),
+      )
+    } else {
+      tint.copy(alpha = (tint.alpha * iconOpacity.coerceIn(0f, 1f)).coerceIn(0f, 1f))
+    }
+  Box(
+    modifier = modifier
+      .clip(containerShape)
+      .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (containerStyle == FolderIconContainerStyle.NONE) 0f else containerOpacity.coerceIn(0f, 1f))),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      customIcon ?: selectedFolderGlyph,
+      contentDescription = contentDescription,
+      modifier = Modifier.fillMaxSize().padding(8.dp).then(
+        if (painter == null) Modifier else Modifier.drawWithContent {
           drawContent()
           drawFolderEmblem(painter, emblemFilter)
-        }
-      },
-    tint = tint,
-  )
+        },
+      ),
+      tint = if (customIcon == null) selectedGlyphTint else tint,
+    )
+  }
 }
 
 private fun DrawScope.drawFolderEmblem(

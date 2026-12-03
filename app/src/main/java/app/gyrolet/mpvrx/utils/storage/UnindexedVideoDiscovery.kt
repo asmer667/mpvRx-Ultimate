@@ -324,7 +324,7 @@ object UnindexedVideoDiscovery {
       size = stat.size,
       sizeFormatted = VideoScanUtils.formatFileSize(stat.size),
       dateModified = stat.lastModifiedMs / 1000L,
-      dateAdded = stat.lastModifiedMs / 1000L,
+      dateAdded = stat.creationTimeMs / 1000L,
       mimeType = FileTypeUtils.getMimeTypeFromExtension(file.extension.lowercase(Locale.ROOT)),
       bucketId = parent,
       bucketDisplayName = leafStorageName(parent),

@@ -77,6 +77,7 @@ object TreeViewScanner : KoinComponent {
     val size: Long,
     val duration: Long,
     val dateModified: Long,
+    val dateAdded: Long,
   )
 
   private data class FolderAggregate(
@@ -549,7 +550,7 @@ object TreeViewScanner : KoinComponent {
       val folderPath = normalizeStoragePath(video.bucketId) ?: continue
       val folderKey = storagePathKey(folderPath) ?: continue
       byFolder.getOrPut(folderKey) { FolderAggregate(folderPath) }.videos +=
-        VideoInfo(video.displayName, video.path, video.size, video.duration, video.dateModified)
+        VideoInfo(video.displayName, video.path, video.size, video.duration, video.dateModified, video.dateAdded)
       if (video.duration <= 0L && options.includeTreeFolderDurations) {
         counted.pendingDurations +=
           folderKey to VideoMetadataCacheRepository.FileStamp(video.path, video.size, video.dateModified)
@@ -599,6 +600,7 @@ object TreeViewScanner : KoinComponent {
         MediaStore.Video.Media.SIZE,
         MediaStore.Video.Media.DURATION,
         MediaStore.Video.Media.DATE_MODIFIED,
+        MediaStore.Video.Media.DATE_ADDED,
       )
 
     try {
@@ -615,6 +617,7 @@ object TreeViewScanner : KoinComponent {
           val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
           val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
           val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED)
+          val addedColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
 
           val videosByFolder = mutableMapOf<String, FolderAggregate>()
           val folderResolver = MediaFolderResolver(noMediaPathFilter)
@@ -643,6 +646,7 @@ object TreeViewScanner : KoinComponent {
                 size = cursor.getLong(sizeColumn),
                 duration = cursor.getLong(durationColumn),
                 dateModified = cursor.getLong(dateColumn),
+                dateAdded = cursor.getLong(addedColumn),
               ),
             )
           }
@@ -674,7 +678,7 @@ object TreeViewScanner : KoinComponent {
           isVideoNew(
             displayName = video.displayName,
             filePath = video.filePath,
-            dateModifiedSeconds = video.dateModified,
+            dateAddedSeconds = video.dateAdded,
             currentTimeMs = currentTimeMs,
             newBadgeConfig = newBadgeConfig,
           )
@@ -710,6 +714,7 @@ object TreeViewScanner : KoinComponent {
         MediaStore.Audio.Media.SIZE,
         MediaStore.Audio.Media.DURATION,
         MediaStore.Audio.Media.DATE_MODIFIED,
+        MediaStore.Audio.Media.DATE_ADDED,
       )
     try {
       context.contentResolver
@@ -725,6 +730,7 @@ object TreeViewScanner : KoinComponent {
           val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
           val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
           val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
+          val addedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
           val audioByFolder = mutableMapOf<String, FolderAggregate>()
           val folderResolver = MediaFolderResolver(noMediaPathFilter)
           val existenceCache = FolderListingExistenceCache()
@@ -750,6 +756,7 @@ object TreeViewScanner : KoinComponent {
                 size = cursor.getLong(sizeColumn),
                 duration = duration,
                 dateModified = cursor.getLong(dateColumn),
+                dateAdded = cursor.getLong(addedColumn),
               )
           }
 
@@ -778,7 +785,7 @@ object TreeViewScanner : KoinComponent {
   private fun isVideoNew(
     displayName: String,
     filePath: String,
-    dateModifiedSeconds: Long,
+    dateAddedSeconds: Long,
     currentTimeMs: Long,
     newBadgeConfig: NewBadgeConfig,
   ): Boolean {
@@ -786,7 +793,7 @@ object TreeViewScanner : KoinComponent {
       return false
     }
 
-    val videoAgeMs = currentTimeMs - (dateModifiedSeconds * 1000L)
+    val videoAgeMs = currentTimeMs - (dateAddedSeconds * 1000L)
     val withinNewWindow = newBadgeConfig.thresholdMillis == 0L || videoAgeMs <= newBadgeConfig.thresholdMillis
     if (displayName in newBadgeConfig.playedMediaTitles) return false
     val needsIdentity = withinNewWindow && newBadgeConfig.playedMediaTitles.isNotEmpty()
@@ -939,7 +946,7 @@ object TreeViewScanner : KoinComponent {
               isVideoNew(
                 displayName = file.name,
                 filePath = file.absolutePath,
-                dateModifiedSeconds = mediaStats.getValue(file).lastModifiedMs / 1000L,
+                dateAddedSeconds = mediaStats.getValue(file).creationTimeMs / 1000L,
                 currentTimeMs = currentTimeMs,
                 newBadgeConfig = newBadgeConfig,
               )

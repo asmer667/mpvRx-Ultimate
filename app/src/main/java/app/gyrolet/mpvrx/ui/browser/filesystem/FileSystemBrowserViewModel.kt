@@ -981,9 +981,10 @@ class FileSystemBrowserViewModel(
         playbackMap[video.id] = progressValue
       }
 
-      val videoAge = currentTime - (video.dateModified * 1000L)
+      val videoAge = currentTime - (video.dateAdded * 1000L)
       val isWithinNewWindow = thresholdMillis == 0L || videoAge <= thresholdMillis
-      if (!video.isAudio && showNewLabels && !isWatched && (playbackState?.newLabelOverride ?: isWithinNewWindow)) {
+      val hasPlaybackStarted = (playbackState?.lastPosition ?: 0) > 0 || progressValue > 0.005f
+      if (!video.isAudio && showNewLabels && !isWatched && !hasPlaybackStarted && (playbackState?.newLabelOverride ?: isWithinNewWindow)) {
         newIds += video.id
       }
     }

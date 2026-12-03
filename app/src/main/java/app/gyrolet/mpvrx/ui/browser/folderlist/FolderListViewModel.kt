@@ -500,7 +500,7 @@ class FolderListViewModel(
   ): Int =
     videos.count { video ->
       if (video.isAudio) return@count false
-      val videoAge = parameters.currentTime - (video.dateModified * 1000)
+      val videoAge = parameters.currentTime - (video.dateAdded * 1000)
       val isRecent = videoAge <= parameters.thresholdMillis
       val playbackState =
         playbackStateFor(
@@ -530,6 +530,7 @@ class FolderListViewModel(
         }
 
       playbackState?.hasBeenWatched != true &&
+        (playbackState?.lastPosition ?: 0) <= 0 &&
         (playbackState?.newLabelOverride ?: (isRecent && isUnplayed))
     }
 

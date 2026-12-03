@@ -121,6 +121,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
+import app.gyrolet.mpvrx.ui.browser.components.rememberBrowserBarShape
 import app.gyrolet.mpvrx.preferences.MediaServerPreferences
 import app.gyrolet.mpvrx.preferences.MusicSourceProvider
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
@@ -1090,6 +1091,8 @@ internal fun ExpressivePillNavigationBar(
   val currentSelectedTab by rememberUpdatedState(selectedTab)
   val currentOnTabSelected by rememberUpdatedState(onTabSelected)
   val appearancePreferences = koinInject<AppearancePreferences>()
+  val bottomBarStyle by appearancePreferences.browserBottomBarStyle.collectAsState()
+  val selectedNavigationShape = rememberBrowserBarShape(bottomBarStyle, CircleShape)
   val navigationHaptics =
     app.gyrolet.mpvrx.ui.utils
       .rememberAppHaptics()
@@ -1117,7 +1120,7 @@ internal fun ExpressivePillNavigationBar(
   val outsideCorner = standaloneCorner * (1f - dockProgress) + 20.dp * dockProgress
   val navigationShape =
     if (dockProgress <= 0f) {
-      CircleShape
+      selectedNavigationShape
     } else {
       RoundedCornerShape(
         topStart = joiningCorner,

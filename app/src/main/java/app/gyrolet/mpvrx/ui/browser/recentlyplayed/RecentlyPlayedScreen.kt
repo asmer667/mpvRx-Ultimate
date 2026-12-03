@@ -160,6 +160,13 @@ object RecentlyPlayedScreen : Screen {
     val deleteFilesCheckbox = rememberSaveable { mutableStateOf(false) }
     val advancedPreferences = koinInject<AdvancedPreferences>()
     val appearancePreferences = koinInject<AppearancePreferences>()
+  val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+  val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+  val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
+  val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+  val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+
     val enableRecentlyPlayed by advancedPreferences.enableRecentlyPlayed.collectAsState()
     val showQuickPlayFab by appearancePreferences.showQuickPlayFab.collectAsState()
     val quickPlayFabDirect by appearancePreferences.quickPlayFabDirect.collectAsState()
@@ -714,6 +721,13 @@ private fun RecentItemsContent(
   val browserPreferences = koinInject<app.gyrolet.mpvrx.preferences.BrowserPreferences>()
   val viewPreferences = browserPreferences.recentView
   val appearancePreferences = koinInject<AppearancePreferences>()
+  val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+  val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+  val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
+  val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+  val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+
   val thumbnailRepository = koinInject<ThumbnailRepository>()
   val density = LocalDensity.current
   val tapThumbnailToSelect by gesturePreferences.tapThumbnailToSelect.collectAsState()
@@ -820,6 +834,13 @@ private fun RecentItemsContent(
         thumbnailGenerator = thumbnailGenerator,
         swipeLeft = swipeLeft,
         swipeRight = swipeRight,
+
+        capsuleStyle = videoCapsuleStyle,
+        capsuleOpacity = videoCapsuleOpacity.coerceIn(0f, 1f),
+        cardColorMode = videoCardColorMode,
+        cardHue = videoCardHue,
+        cardSaturation = videoCardSaturation,
+        cardBrightness = videoCardBrightness,
       )
     }
 
@@ -917,6 +938,7 @@ private fun RecentItemsContent(
               is RecentlyPlayedItem.VideoItem -> {
                 VideoCard(
                   video = item.video,
+                  lastViewedAtMillis = item.timestamp,
                   isWatched = swipePlaybackInfo[item.video.path]?.isWatched == true,
                   isOldAndUnplayed = swipePlaybackInfo[item.video.path]?.isOldAndUnplayed == true,
                   progressPercentage = null,
@@ -1084,6 +1106,7 @@ private fun RecentItemsContent(
                   thumbnailHeightPx = if (isAudioTab) with(density) { audioCoverArtSize.dp.roundToPx() } else null,
                   showSubtitleIndicator = showSubtitleIndicator,
                   uiConfig = videoCardUiConfig,
+                  lastViewedAtMillis = item.timestamp,
                 )
               }
 

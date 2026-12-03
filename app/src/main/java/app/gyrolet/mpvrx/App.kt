@@ -23,6 +23,7 @@ import android.os.StrictMode
 import android.os.SystemClock
 import androidx.compose.ui.AndroidComposeUiFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
+import app.gyrolet.mpvrx.ui.browser.cards.CardShapeSession
 import app.gyrolet.mpvrx.database.repository.VideoMetadataCacheRepository
 import app.gyrolet.mpvrx.di.DatabaseModule
 import app.gyrolet.mpvrx.di.FileManagerModule
@@ -369,9 +370,12 @@ class App :
   }
 
   override fun onActivityStarted(activity: Activity) {
+    val enteringForeground = !isInForeground
     isInForeground = true
     if (activity is PlayerActivity) PlaybackPerformanceTrace.mark("PLAYER_ACTIVITY_STARTED")
     if (startedActivityCount++ == 0) {
+      // Refresh RANDOM libraries on app return, not on an activity recreation/configuration change.
+      if (enteringForeground) CardShapeSession.advance()
       mediaStoreLiveMonitor.start()
       getKoin().get<app.gyrolet.mpvrx.domain.syncplay.SyncplayManager>().onAppForegrounded()
       TvRemoteServer.onAppForeground(this)

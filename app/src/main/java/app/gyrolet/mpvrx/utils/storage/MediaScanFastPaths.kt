@@ -111,6 +111,7 @@ internal class FileEntryStat(
   val isFile: Boolean,
   val size: Long,
   val lastModifiedMs: Long,
+  val creationTimeMs: Long,
 )
 
 /**
@@ -126,6 +127,7 @@ internal fun readFileEntryStat(file: File): FileEntryStat? =
       isFile = attributes.isRegularFile,
       size = attributes.size(),
       lastModifiedMs = attributes.lastModifiedTime().toMillis(),
+      creationTimeMs = attributes.creationTime().toMillis(),
     )
   } catch (_: IOException) {
     null

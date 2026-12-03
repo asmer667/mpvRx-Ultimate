@@ -92,6 +92,22 @@ data class FolderCardUiConfig(
   val swipeLeft: VideoSwipeAction = VideoSwipeAction.AddToPlaylist,
   val swipeRight: VideoSwipeAction = VideoSwipeAction.ToggleWatched,
   val thumbnailGenerator: ThumbnailGenerator = ThumbnailGenerator.Auto,
+  val cardShapeStyle: CardShapeStyle = CardShapeStyle.ORIGINAL,
+  val cardSurfaceOpacity: Float = 1f,
+  val cardColorMode: CardColorMode = CardColorMode.MATERIAL_YOU,
+  val cardHue: Float = 265f,
+  val cardSaturation: Float = 0.18f,
+  val cardBrightness: Float = 0.24f,
+  val capsuleStyle: MetadataCapsuleStyle = MetadataCapsuleStyle.ORIGINAL,
+  val capsuleOpacity: Float = 1f,
+  val folderIconStyle: FolderIconStyle = FolderIconStyle.ORIGINAL,
+  val folderIconContainerStyle: FolderIconContainerStyle = FolderIconContainerStyle.ROUNDED,
+  val folderIconContainerOpacity: Float = 0.18f,
+  val folderIconOpacity: Float = 1f,
+  val folderIconCustomColorEnabled: Boolean = false,
+  val folderIconHue: Float = 265f,
+  val folderIconSaturation: Float = 0.42f,
+  val folderIconLightness: Float = 0.82f,
 )
 
 /** Hoist this once per screen and pass the result to every card rather than collecting per item. */
@@ -114,6 +130,22 @@ fun rememberFolderCardUiConfig(viewPreferences: BrowserPageViewPreferences? = nu
   val includeAudio by browserPreferences.includeAudioBrowser.collectAsState()
   val swipeLeft by browserPreferences.videoSwipeLeft.collectAsState()
   val swipeRight by browserPreferences.videoSwipeRight.collectAsState()
+  val cardShapeStyle by appearancePreferences.folderCardShapeStyle.collectAsState()
+  val cardSurfaceOpacity by appearancePreferences.folderCardSurfaceOpacity.collectAsState()
+  val cardColorMode by appearancePreferences.folderCardColorMode.collectAsState()
+  val cardHue by appearancePreferences.folderCardHue.collectAsState()
+  val cardSaturation by appearancePreferences.folderCardSaturation.collectAsState()
+  val cardBrightness by appearancePreferences.folderCardBrightness.collectAsState()
+  val capsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val capsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+  val folderIconStyle by appearancePreferences.folderIconStyle.collectAsState()
+  val folderIconContainerStyle by appearancePreferences.folderIconContainerStyle.collectAsState()
+  val folderIconContainerOpacity by appearancePreferences.folderIconContainerOpacity.collectAsState()
+  val folderIconOpacity by appearancePreferences.folderIconOpacity.collectAsState()
+  val folderIconCustomColorEnabled by appearancePreferences.folderIconCustomColorEnabled.collectAsState()
+  val folderIconHue by appearancePreferences.folderIconHue.collectAsState()
+  val folderIconSaturation by appearancePreferences.folderIconSaturation.collectAsState()
+  val folderIconLightness by appearancePreferences.folderIconLightness.collectAsState()
 
   return remember(
     unlimitedNameLines,
@@ -128,6 +160,22 @@ fun rememberFolderCardUiConfig(viewPreferences: BrowserPageViewPreferences? = nu
     includeAudio,
     swipeLeft,
     swipeRight,
+    cardShapeStyle,
+    cardSurfaceOpacity,
+    cardColorMode,
+    cardHue,
+    cardSaturation,
+    cardBrightness,
+    capsuleStyle,
+    capsuleOpacity,
+    folderIconStyle,
+    folderIconContainerStyle,
+    folderIconContainerOpacity,
+    folderIconOpacity,
+    folderIconCustomColorEnabled,
+    folderIconHue,
+    folderIconSaturation,
+    folderIconLightness,
   ) {
     FolderCardUiConfig(
       unlimitedNameLines = unlimitedNameLines,
@@ -142,6 +190,22 @@ fun rememberFolderCardUiConfig(viewPreferences: BrowserPageViewPreferences? = nu
       includeAudio = includeAudio,
       swipeLeft = swipeLeft,
       swipeRight = swipeRight,
+      cardShapeStyle = cardShapeStyle,
+      cardSurfaceOpacity = cardSurfaceOpacity.coerceIn(0f, 1f),
+      cardColorMode = cardColorMode,
+      cardHue = cardHue,
+      cardSaturation = cardSaturation,
+      cardBrightness = cardBrightness,
+      capsuleStyle = capsuleStyle,
+      capsuleOpacity = capsuleOpacity.coerceIn(0f, 1f),
+      folderIconStyle = folderIconStyle,
+      folderIconContainerStyle = folderIconContainerStyle,
+      folderIconContainerOpacity = folderIconContainerOpacity.coerceIn(0f, 1f),
+      folderIconOpacity = folderIconOpacity.coerceIn(0f, 1f),
+      folderIconCustomColorEnabled = folderIconCustomColorEnabled,
+      folderIconHue = folderIconHue,
+      folderIconSaturation = folderIconSaturation,
+      folderIconLightness = folderIconLightness,
     )
   }
 }
@@ -298,7 +362,8 @@ fun FolderCard(
     }
   }
 
-  val cardShape = rememberMediaSelectionShape(isSelected, isGridMode, selectionNeighbors)
+  val selectionShape = rememberMediaSelectionShape(isSelected, isGridMode, selectionNeighbors)
+  val cardShape = if (isSelected) selectionShape else rememberCardShape(resolvedUiConfig.cardShapeStyle, selectionShape)
   // Derive row height from actual measured labels and chips instead of a fixed footer.
 
   // Scoped document-tree folders can be swiped for playback, playlists and watched state,
@@ -348,7 +413,30 @@ fun FolderCard(
           Modifier
             .matchParentSize()
             .clip(cardShape)
+            .background(
+              resolveCardContainerColor(
+                resolvedUiConfig.cardColorMode,
+                resolvedUiConfig.cardHue,
+                resolvedUiConfig.cardSaturation,
+                resolvedUiConfig.cardBrightness,
+              ).copy(alpha = resolvedUiConfig.cardSurfaceOpacity),
+            ),
+      )
+      Box(
+        modifier =
+          Modifier
+            .matchParentSize()
+            .clip(cardShape)
             .background(selectionContainerColor),
+      )
+      Box(
+        modifier = Modifier
+          .matchParentSize()
+          .clip(cardShape)
+          .cardShapeDecoration(
+            resolveCardShapeStyle(resolvedUiConfig.cardShapeStyle, CardShapeSession.generation.intValue),
+            MaterialTheme.colorScheme.primary,
+          ),
       )
 
       if (isGridMode) {
@@ -409,6 +497,14 @@ fun FolderCard(
                 name = folder.name,
                 path = folder.path,
                 customIcon = customIcon,
+                folderIconStyle = resolvedUiConfig.folderIconStyle,
+                containerStyle = resolvedUiConfig.folderIconContainerStyle,
+                containerOpacity = resolvedUiConfig.folderIconContainerOpacity,
+                iconOpacity = resolvedUiConfig.folderIconOpacity,
+                customColorEnabled = resolvedUiConfig.folderIconCustomColorEnabled,
+                iconHue = resolvedUiConfig.folderIconHue,
+                iconSaturation = resolvedUiConfig.folderIconSaturation,
+                iconLightness = resolvedUiConfig.folderIconLightness,
                 contentDescription =
                   androidx.compose.ui.res
                     .stringResource(app.gyrolet.mpvrx.R.string.ui_folder),
@@ -428,7 +524,7 @@ fun FolderCard(
                   Modifier
                     .align(Alignment.TopEnd)
                     .padding(6.dp)
-                    .cardOverlay(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                    .cardOverlay(shape = rememberMetadataCapsuleShape(MetadataCapsuleKind.STATUS, resolvedUiConfig.capsuleStyle), containerColor = metadataCapsuleColor(MaterialTheme.colorScheme.tertiaryContainer, resolvedUiConfig.capsuleOpacity))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
               ) {
                 Text(
@@ -567,6 +663,14 @@ fun FolderCard(
                 name = folder.name,
                 path = folder.path,
                 customIcon = customIcon,
+                folderIconStyle = resolvedUiConfig.folderIconStyle,
+                containerStyle = resolvedUiConfig.folderIconContainerStyle,
+                containerOpacity = resolvedUiConfig.folderIconContainerOpacity,
+                iconOpacity = resolvedUiConfig.folderIconOpacity,
+                customColorEnabled = resolvedUiConfig.folderIconCustomColorEnabled,
+                iconHue = resolvedUiConfig.folderIconHue,
+                iconSaturation = resolvedUiConfig.folderIconSaturation,
+                iconLightness = resolvedUiConfig.folderIconLightness,
                 contentDescription =
                   androidx.compose.ui.res
                     .stringResource(app.gyrolet.mpvrx.R.string.ui_folder),
@@ -582,7 +686,7 @@ fun FolderCard(
                   Modifier
                     .align(Alignment.TopEnd)
                     .padding(4.dp)
-                    .cardOverlay(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                    .cardOverlay(shape = rememberMetadataCapsuleShape(MetadataCapsuleKind.STATUS, resolvedUiConfig.capsuleStyle), containerColor = metadataCapsuleColor(MaterialTheme.colorScheme.tertiaryContainer, resolvedUiConfig.capsuleOpacity))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
               ) {
                 Text(
@@ -626,6 +730,12 @@ fun FolderCard(
             if (showFolderPath && parentPath.isNotEmpty()) {
               Text(
                 parentPath,
+                modifier = Modifier
+                  .background(
+                    metadataCapsuleColor(MaterialTheme.colorScheme.surfaceContainerHigh, resolvedUiConfig.capsuleOpacity),
+                    rememberMetadataCapsuleShape(MetadataCapsuleKind.PATH, resolvedUiConfig.capsuleStyle),
+                  )
+                  .padding(horizontal = 8.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.onWallpaper(),
                 maxLines = maxLines,
@@ -650,8 +760,8 @@ fun FolderCard(
                   modifier =
                     Modifier
                       .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
+                        metadataCapsuleColor(MaterialTheme.colorScheme.surfaceVariant, resolvedUiConfig.capsuleOpacity),
+                        rememberMetadataCapsuleShape(MetadataCapsuleKind.STATUS, resolvedUiConfig.capsuleStyle),
                       ).padding(horizontal = 6.dp, vertical = 4.dp),
                   contentAlignment = Alignment.Center,
                 ) {
@@ -687,10 +797,10 @@ fun FolderCard(
                   modifier =
                     Modifier
                       .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
+                        metadataCapsuleColor(MaterialTheme.colorScheme.primaryContainer, resolvedUiConfig.capsuleOpacity),
+                        rememberMetadataCapsuleShape(MetadataCapsuleKind.FOLDER_TOTAL, resolvedUiConfig.capsuleStyle),
                       ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
+                  color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 hasChip = true
               }
@@ -702,10 +812,10 @@ fun FolderCard(
                   modifier =
                     Modifier
                       .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
+                        metadataCapsuleColor(MaterialTheme.colorScheme.tertiaryContainer, resolvedUiConfig.capsuleOpacity),
+                        rememberMetadataCapsuleShape(MetadataCapsuleKind.SIZE, resolvedUiConfig.capsuleStyle),
                       ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
+                  color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
                 hasChip = true
               }
@@ -717,10 +827,10 @@ fun FolderCard(
                   modifier =
                     Modifier
                       .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
+                        metadataCapsuleColor(MaterialTheme.colorScheme.secondaryContainer, resolvedUiConfig.capsuleOpacity),
+                        rememberMetadataCapsuleShape(MetadataCapsuleKind.DURATION, resolvedUiConfig.capsuleStyle),
                       ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
+                  color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
                 hasChip = true
               }
@@ -732,8 +842,8 @@ fun FolderCard(
                   modifier =
                     Modifier
                       .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
+                        metadataCapsuleColor(MaterialTheme.colorScheme.surfaceContainerHigh, resolvedUiConfig.capsuleOpacity),
+                        rememberMetadataCapsuleShape(MetadataCapsuleKind.DATE, resolvedUiConfig.capsuleStyle),
                       ).padding(horizontal = 8.dp, vertical = 4.dp),
                   color = MaterialTheme.colorScheme.onSurface,
                 )

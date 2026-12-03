@@ -188,9 +188,12 @@ fun BrowserTopBar(
 ) {
   val reducedMotion = AppMotion.shouldReduceMotion()
   val haptics = rememberAppHaptics()
+  val appearancePreferences = koinInject<AppearancePreferences>()
+  val topBarStyle by appearancePreferences.browserTopBarStyle.collectAsState()
+  val topBarShape = rememberBrowserBarShape(topBarStyle, MaterialTheme.shapes.large)
   AnimatedContent(
     targetState = isInSelectionMode,
-    modifier = modifier,
+    modifier = modifier.clip(topBarShape),
     transitionSpec = {
       val enter = fadeIn(tween(if (reducedMotion) 0 else 180))
       val exit = fadeOut(tween(if (reducedMotion) 0 else 100))

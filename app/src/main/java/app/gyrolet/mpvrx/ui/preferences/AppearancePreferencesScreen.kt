@@ -44,6 +44,12 @@ import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.domain.thumbnail.ThumbnailRepository
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
+import app.gyrolet.mpvrx.ui.browser.cards.CardShapeStyle
+import app.gyrolet.mpvrx.ui.browser.cards.CardColorMode
+import app.gyrolet.mpvrx.ui.browser.cards.FolderIconStyle
+import app.gyrolet.mpvrx.ui.browser.cards.FolderIconContainerStyle
+import app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleStyle
+import app.gyrolet.mpvrx.ui.browser.components.BrowserBarStyle
 import app.gyrolet.mpvrx.preferences.BrowserPreferences
 import app.gyrolet.mpvrx.preferences.GesturePreferences
 import app.gyrolet.mpvrx.preferences.MultiChoiceSegmentedButton
@@ -639,6 +645,228 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                   groupSize = itemCount,
                 )
               }
+            }
+          }
+
+          item {
+            PreferenceSectionHeader(
+              position = PreferenceSectionPosition.Middle,
+              title = stringResource(R.string.pref_card_design_library),
+            )
+          }
+
+          item {
+            ExpressivePreferenceGroup {
+              val videoShape by preferences.videoCardShapeStyle.collectAsState()
+              ListPreference(
+                value = videoShape,
+                onValueChange = preferences.videoCardShapeStyle::set,
+                values = CardShapeStyle.entries,
+                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }) },
+                title = { Text(stringResource(R.string.pref_video_card_shape)) },
+              )
+              CardLibraryPreview(style = videoShape, folder = false)
+              val videoColorMode by preferences.videoCardColorMode.collectAsState()
+              ListPreference(
+                value = videoColorMode,
+                onValueChange = preferences.videoCardColorMode::set,
+                values = CardColorMode.entries,
+                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
+                title = { Text(stringResource(R.string.pref_video_card_color_mode)) },
+              )
+              val videoHue by preferences.videoCardHue.collectAsState()
+              SliderPreference(value = videoHue, onValueChange = preferences.videoCardHue::set, title = { Text(stringResource(R.string.pref_card_color_hue)) }, valueRange = 0f..360f, valueSteps = 35, summary = { Text("${videoHue.roundToInt()}°", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.videoCardHue::set, sliderValue = videoHue, enabled = videoColorMode == CardColorMode.CUSTOM)
+              val videoSaturation by preferences.videoCardSaturation.collectAsState()
+              SliderPreference(value = videoSaturation, onValueChange = preferences.videoCardSaturation::set, title = { Text(stringResource(R.string.pref_card_color_saturation)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(videoSaturation * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.videoCardSaturation::set, sliderValue = videoSaturation, enabled = videoColorMode == CardColorMode.CUSTOM)
+              val videoBrightness by preferences.videoCardBrightness.collectAsState()
+              SliderPreference(value = videoBrightness, onValueChange = preferences.videoCardBrightness::set, title = { Text(stringResource(R.string.pref_card_color_brightness)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(videoBrightness * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.videoCardBrightness::set, sliderValue = videoBrightness, enabled = videoColorMode == CardColorMode.CUSTOM)
+              val videoOpacity by preferences.videoCardSurfaceOpacity.collectAsState()
+              SliderPreference(
+                value = videoOpacity,
+                onValueChange = preferences.videoCardSurfaceOpacity::set,
+                title = { Text(stringResource(R.string.pref_video_card_opacity)) },
+                valueRange = 0f..1f,
+                valueSteps = 19,
+                summary = { Text("${(videoOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
+                onSliderValueChange = preferences.videoCardSurfaceOpacity::set,
+                sliderValue = videoOpacity,
+              )
+              val folderShape by preferences.folderCardShapeStyle.collectAsState()
+              ListPreference(
+                value = folderShape,
+                onValueChange = preferences.folderCardShapeStyle::set,
+                values = CardShapeStyle.entries,
+                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }) },
+                title = { Text(stringResource(R.string.pref_folder_card_shape)) },
+              )
+              CardLibraryPreview(style = folderShape, folder = true)
+              val folderColorMode by preferences.folderCardColorMode.collectAsState()
+              ListPreference(
+                value = folderColorMode,
+                onValueChange = preferences.folderCardColorMode::set,
+                values = CardColorMode.entries,
+                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
+                title = { Text(stringResource(R.string.pref_folder_card_color_mode)) },
+              )
+              val folderHue by preferences.folderCardHue.collectAsState()
+              SliderPreference(value = folderHue, onValueChange = preferences.folderCardHue::set, title = { Text(stringResource(R.string.pref_card_color_hue)) }, valueRange = 0f..360f, valueSteps = 35, summary = { Text("${folderHue.roundToInt()}°", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.folderCardHue::set, sliderValue = folderHue, enabled = folderColorMode == CardColorMode.CUSTOM)
+              val folderSaturation by preferences.folderCardSaturation.collectAsState()
+              SliderPreference(value = folderSaturation, onValueChange = preferences.folderCardSaturation::set, title = { Text(stringResource(R.string.pref_card_color_saturation)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(folderSaturation * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.folderCardSaturation::set, sliderValue = folderSaturation, enabled = folderColorMode == CardColorMode.CUSTOM)
+              val folderBrightness by preferences.folderCardBrightness.collectAsState()
+              SliderPreference(value = folderBrightness, onValueChange = preferences.folderCardBrightness::set, title = { Text(stringResource(R.string.pref_card_color_brightness)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(folderBrightness * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.folderCardBrightness::set, sliderValue = folderBrightness, enabled = folderColorMode == CardColorMode.CUSTOM)
+              val folderContainerStyle by preferences.folderIconContainerStyle.collectAsState()
+              ListPreference(
+                value = folderContainerStyle,
+                onValueChange = preferences.folderIconContainerStyle::set,
+                values = FolderIconContainerStyle.entries,
+                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
+                title = { Text(stringResource(R.string.pref_folder_icon_container)) },
+              )
+              val folderContainerOpacity by preferences.folderIconContainerOpacity.collectAsState()
+              SliderPreference(
+                value = folderContainerOpacity,
+                onValueChange = preferences.folderIconContainerOpacity::set,
+                title = { Text(stringResource(R.string.pref_folder_icon_container_opacity)) },
+                valueRange = 0f..1f,
+                valueSteps = 19,
+                summary = { Text("${(folderContainerOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
+                onSliderValueChange = preferences.folderIconContainerOpacity::set,
+                sliderValue = folderContainerOpacity,
+              )
+              val folderIconStyle by preferences.folderIconStyle.collectAsState()
+              ListPreference(
+                value = folderIconStyle,
+                onValueChange = preferences.folderIconStyle::set,
+                values = FolderIconStyle.entries,
+                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
+                title = { Text(stringResource(R.string.pref_folder_icon_library)) },
+              )
+              FolderIconLibraryPreview(style = folderIconStyle, containerStyle = folderContainerStyle)
+              val customFolderIconColor by preferences.folderIconCustomColorEnabled.collectAsState()
+              SwitchPreference(
+                value = customFolderIconColor,
+                onValueChange = preferences.folderIconCustomColorEnabled::set,
+                title = { Text(stringResource(R.string.pref_folder_icon_custom_color)) },
+              )
+              val folderIconHue by preferences.folderIconHue.collectAsState()
+              SliderPreference(
+                value = folderIconHue,
+                onValueChange = preferences.folderIconHue::set,
+                title = { Text(stringResource(R.string.pref_folder_icon_hue)) },
+                valueRange = 0f..360f,
+                valueSteps = 35,
+                summary = { Text("${folderIconHue.roundToInt()}°", color = MaterialTheme.colorScheme.outline) },
+                onSliderValueChange = preferences.folderIconHue::set,
+                sliderValue = folderIconHue,
+              )
+              val folderIconSaturation by preferences.folderIconSaturation.collectAsState()
+              SliderPreference(
+                value = folderIconSaturation,
+                onValueChange = preferences.folderIconSaturation::set,
+                title = { Text(stringResource(R.string.pref_folder_icon_saturation)) },
+                valueRange = 0f..1f,
+                valueSteps = 19,
+                summary = { Text("${(folderIconSaturation * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
+                onSliderValueChange = preferences.folderIconSaturation::set,
+                sliderValue = folderIconSaturation,
+                enabled = customFolderIconColor,
+              )
+              val folderIconLightness by preferences.folderIconLightness.collectAsState()
+              SliderPreference(
+                value = folderIconLightness,
+                onValueChange = preferences.folderIconLightness::set,
+                title = { Text(stringResource(R.string.pref_folder_icon_lightness)) },
+                valueRange = 0f..1f,
+                valueSteps = 19,
+                summary = { Text("${(folderIconLightness * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
+                onSliderValueChange = preferences.folderIconLightness::set,
+                sliderValue = folderIconLightness,
+                enabled = customFolderIconColor,
+              )
+              val folderIconOpacity by preferences.folderIconOpacity.collectAsState()
+              SliderPreference(
+                value = folderIconOpacity,
+                onValueChange = preferences.folderIconOpacity::set,
+                title = { Text(stringResource(R.string.pref_folder_icon_opacity)) },
+                valueRange = 0f..1f,
+                valueSteps = 19,
+                summary = { Text("${(folderIconOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
+                onSliderValueChange = preferences.folderIconOpacity::set,
+                sliderValue = folderIconOpacity,
+              )
+              val folderOpacity by preferences.folderCardSurfaceOpacity.collectAsState()
+              SliderPreference(
+                value = folderOpacity,
+                onValueChange = preferences.folderCardSurfaceOpacity::set,
+                title = { Text(stringResource(R.string.pref_folder_card_opacity)) },
+                valueRange = 0f..1f,
+                valueSteps = 19,
+                summary = { Text("${(folderOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
+                onSliderValueChange = preferences.folderCardSurfaceOpacity::set,
+                sliderValue = folderOpacity,
+              )
+            }
+          }
+
+          item {
+            PreferenceSectionHeader(
+              position = PreferenceSectionPosition.Middle,
+              title = stringResource(R.string.pref_browser_bars_category),
+            )
+          }
+
+          item {
+            ExpressivePreferenceGroup {
+              val topBarStyle by preferences.browserTopBarStyle.collectAsState()
+              ListPreference(
+                value = topBarStyle,
+                onValueChange = preferences.browserTopBarStyle::set,
+                values = BrowserBarStyle.entries,
+                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
+                title = { Text(stringResource(R.string.pref_browser_top_bar_style)) },
+              )
+              BrowserBarLibraryPreview(style = topBarStyle, bottom = false)
+              val bottomBarStyle by preferences.browserBottomBarStyle.collectAsState()
+              ListPreference(
+                value = bottomBarStyle,
+                onValueChange = preferences.browserBottomBarStyle::set,
+                values = BrowserBarStyle.entries,
+                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
+                title = { Text(stringResource(R.string.pref_browser_bottom_bar_style)) },
+              )
+              BrowserBarLibraryPreview(style = bottomBarStyle, bottom = true)
+            }
+          }
+
+          item {
+            PreferenceSectionHeader(
+              position = PreferenceSectionPosition.Middle,
+              title = stringResource(R.string.pref_metadata_capsules_category),
+            )
+          }
+
+          item {
+            ExpressivePreferenceGroup {
+              val capsuleStyle by preferences.metadataCapsuleStyle.collectAsState()
+              ListPreference(
+                value = capsuleStyle,
+                onValueChange = preferences.metadataCapsuleStyle::set,
+                values = MetadataCapsuleStyle.entries,
+                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
+                title = { Text(stringResource(R.string.pref_metadata_capsule_library)) },
+              )
+              MetadataCapsuleLibraryPreview(style = capsuleStyle)
+              val capsuleOpacity by preferences.metadataCapsuleOpacity.collectAsState()
+              SliderPreference(
+                value = capsuleOpacity,
+                onValueChange = preferences.metadataCapsuleOpacity::set,
+                title = { Text(stringResource(R.string.pref_metadata_capsule_opacity)) },
+                valueRange = 0f..1f,
+                valueSteps = 19,
+                summary = { Text("${(capsuleOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
+                onSliderValueChange = preferences.metadataCapsuleOpacity::set,
+                sliderValue = capsuleOpacity,
+              )
             }
           }
 

@@ -924,6 +924,13 @@ private fun PlaylistVideoListContent(
   val gesturePreferences = koinInject<GesturePreferences>()
   val browserPreferences = koinInject<app.gyrolet.mpvrx.preferences.BrowserPreferences>()
   val appearancePreferences = koinInject<AppearancePreferences>()
+  val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+  val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+  val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
+  val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+  val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+
   val viewPreferences = browserPreferences.playlistItemView
   val mediaLayoutMode by viewPreferences.layoutMode.collectAsState()
   val manualGrid by viewPreferences.manualGridColumnsEnabled.collectAsState()
@@ -996,6 +1003,13 @@ private fun PlaylistVideoListContent(
         thumbnailGenerator = thumbnailGenerator,
         swipeLeft = swipeLeft,
         swipeRight = swipeRight,
+      
+        capsuleStyle = videoCapsuleStyle,
+        capsuleOpacity = videoCapsuleOpacity.coerceIn(0f, 1f),
+        cardColorMode = videoCardColorMode,
+        cardHue = videoCardHue,
+        cardSaturation = videoCardSaturation,
+        cardBrightness = videoCardBrightness,
       )
     }
 

@@ -474,7 +474,7 @@ object VideoScanUtils : KoinComponent {
               size = resolvedSize,
               sizeFormatted = formatFileSize(resolvedSize),
               dateModified = dateModified,
-              dateAdded = dateModified,
+              dateAdded = stat.creationTimeMs / 1000L,
               mimeType = mimeType,
               bucketId = normalizeStoragePath(folder.absolutePath) ?: folder.absolutePath,
               bucketDisplayName = leafStorageName(folder.absolutePath),

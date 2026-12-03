@@ -96,6 +96,13 @@ data object SecureFolderScreen : Screen {
 
     val browserPreferences = koinInject<BrowserPreferences>()
     val appearancePreferences = koinInject<AppearancePreferences>()
+  val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+  val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+  val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+  val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
+  val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+  val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+
     val metadataCacheRepository = koinInject<VideoMetadataCacheRepository>()
 
     val media by viewModel.secureMedia.collectAsState()
@@ -164,7 +171,14 @@ data object SecureFolderScreen : Screen {
           showDurationField = showDurationField,
           centerGridTitles = centerGridTitles,
           thumbnailGenerator = thumbnailGenerator,
-        )
+        
+        capsuleStyle = videoCapsuleStyle,
+        capsuleOpacity = videoCapsuleOpacity.coerceIn(0f, 1f),
+        cardColorMode = videoCardColorMode,
+        cardHue = videoCardHue,
+        cardSaturation = videoCardSaturation,
+        cardBrightness = videoCardBrightness,
+      )
       }
 
     // Secure files live outside MediaStore, so duration/resolution aren't available for free
