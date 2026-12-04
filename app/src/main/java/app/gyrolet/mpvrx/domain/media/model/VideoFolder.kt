@@ -1,10 +1,5 @@
 /*
  * SPDX-License-Identifier: AGPL-3.0-or-later
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published
- * by the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
  */
 
 package app.gyrolet.mpvrx.domain.media.model
@@ -22,4 +17,10 @@ data class VideoFolder(
   val lastModified: Long = 0L,
   /** Shown only by the hidden-folder scan: a .nomedia (or other marker) or dot folder MediaStore skips. */
   val isHidden: Boolean = false,
+  
+  // ✅ الحقول الجديدة لحالة المشاهدة
+  val totalWatchedTime: Long = 0L, // إجمالي الوقت الذي شاهده المستخدم في هذا المجلد (بالميلي ثانية)
+  val lastWatchedTimestamp: Long = 0L, // وقت آخر مشاهدة (بالميلي ثانية)
+  val isFullyWatched: Boolean = false, // هل تمت مشاهدة كل الفيديوهات؟
+  val hasUnfinishedVideo: Boolean = false, // هل هناك فيديو متوقف في المنتصف؟
 )
