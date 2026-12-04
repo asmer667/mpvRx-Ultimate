@@ -17,6 +17,7 @@ import app.gyrolet.mpvrx.database.entities.PlaybackStateEntity
 import app.gyrolet.mpvrx.domain.media.model.Video
 import app.gyrolet.mpvrx.domain.media.model.VideoFolder
 import app.gyrolet.mpvrx.domain.playbackstate.repository.PlaybackStateRepository
+import app.gyrolet.mpvrx.domain.recentlyplayed.repository.RecentlyPlayedRepository
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
 import app.gyrolet.mpvrx.preferences.FoldersPreferences
 import app.gyrolet.mpvrx.preferences.HiddenScanScope
@@ -69,6 +70,7 @@ class FolderListViewModel(
   private val appearancePreferences: AppearancePreferences by inject()
   private val browserPreferences: app.gyrolet.mpvrx.preferences.BrowserPreferences by inject()
   private val playbackStateRepository: PlaybackStateRepository by inject()
+  private val recentlyPlayedRepository: RecentlyPlayedRepository by inject()
 
   private val allVideoFoldersState = MutableStateFlow<List<VideoFolder>>(emptyList())
   private val pendingFolderDeletionKeys = MutableStateFlow<Set<String>>(emptySet())
@@ -78,6 +80,10 @@ class FolderListViewModel(
 
   private val _foldersWithNewCount = MutableStateFlow<List<FolderWithNewCount>>(emptyList())
   val foldersWithNewCount: StateFlow<List<FolderWithNewCount>> = _foldersWithNewCount.asStateFlow()
+
+  private val _recentlyViewedFolderPaths = MutableStateFlow<Set<String>>(emptySet())
+  /** Folder paths containing at least one item in the existing recent-playback history. */
+  val recentlyViewedFolderPaths: StateFlow<Set<String>> = _recentlyViewedFolderPaths.asStateFlow()
 
   // Only show loading on fresh install (when there's no cached data)
   private val _isLoading = MutableStateFlow(false)
@@ -134,6 +140,19 @@ class FolderListViewModel(
   }
 
   init {
+    // Derive folder history from the existing recent-playback repository; no parallel database.
+    viewModelScope.launch(Dispatchers.IO) {
+      recentlyPlayedRepository.observeRecentlyPlayed(limit = 500).collectLatest { history ->
+        _recentlyViewedFolderPaths.value = history.mapNotNull { entry ->
+          val uri = runCatching { android.net.Uri.parse(entry.filePath) }.getOrNull()
+          val path = uri?.let { parsed ->
+            app.gyrolet.mpvrx.utils.media.ScopedHiddenFolderScanner.localPathOf(parsed)
+          } ?: entry.filePath
+          runCatching { File(path).parent }.getOrNull()
+        }.filter(String::isNotBlank).toSet()
+      }
+    }
+
     // Load cached folders instantly for immediate display
     val hasCachedData = loadCachedFolders()
 

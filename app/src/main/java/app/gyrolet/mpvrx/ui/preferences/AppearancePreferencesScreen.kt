@@ -44,9 +44,7 @@ import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.domain.thumbnail.ThumbnailRepository
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
-import app.gyrolet.mpvrx.ui.browser.cards.CardShapeStyle
 import app.gyrolet.mpvrx.ui.browser.cards.CardColorMode
-import app.gyrolet.mpvrx.ui.browser.cards.FolderIconStyle
 import app.gyrolet.mpvrx.ui.browser.cards.FolderIconContainerStyle
 import app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleStyle
 import app.gyrolet.mpvrx.ui.browser.components.BrowserBarStyle
@@ -658,15 +656,18 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
           item {
             ExpressivePreferenceGroup {
               val videoShape by preferences.videoCardShapeStyle.collectAsState()
-              ListPreference(
-                value = videoShape,
-                onValueChange = preferences.videoCardShapeStyle::set,
-                values = CardShapeStyle.entries,
-                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }) },
-                title = { Text(stringResource(R.string.pref_video_card_shape)) },
+              CardShapeLibraryPicker(
+                title = stringResource(R.string.pref_video_card_shape),
+                selected = videoShape,
+                folder = false,
+                onSelected = preferences.videoCardShapeStyle::set,
               )
-              CardLibraryPreview(style = videoShape, folder = false)
               val videoColorMode by preferences.videoCardColorMode.collectAsState()
+              val videoHue by preferences.videoCardHue.collectAsState()
+              val videoSaturation by preferences.videoCardSaturation.collectAsState()
+              val videoBrightness by preferences.videoCardBrightness.collectAsState()
+              val videoOpacity by preferences.videoCardSurfaceOpacity.collectAsState()
+              CardLibraryPreview(style = videoShape, folder = false, colorMode = videoColorMode, hue = videoHue, saturation = videoSaturation, brightness = videoBrightness, opacity = videoOpacity)
               ListPreference(
                 value = videoColorMode,
                 onValueChange = preferences.videoCardColorMode::set,
@@ -674,13 +675,9 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
                 title = { Text(stringResource(R.string.pref_video_card_color_mode)) },
               )
-              val videoHue by preferences.videoCardHue.collectAsState()
               SliderPreference(value = videoHue, onValueChange = preferences.videoCardHue::set, title = { Text(stringResource(R.string.pref_card_color_hue)) }, valueRange = 0f..360f, valueSteps = 35, summary = { Text("${videoHue.roundToInt()}°", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.videoCardHue::set, sliderValue = videoHue, enabled = videoColorMode == CardColorMode.CUSTOM)
-              val videoSaturation by preferences.videoCardSaturation.collectAsState()
               SliderPreference(value = videoSaturation, onValueChange = preferences.videoCardSaturation::set, title = { Text(stringResource(R.string.pref_card_color_saturation)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(videoSaturation * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.videoCardSaturation::set, sliderValue = videoSaturation, enabled = videoColorMode == CardColorMode.CUSTOM)
-              val videoBrightness by preferences.videoCardBrightness.collectAsState()
               SliderPreference(value = videoBrightness, onValueChange = preferences.videoCardBrightness::set, title = { Text(stringResource(R.string.pref_card_color_brightness)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(videoBrightness * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.videoCardBrightness::set, sliderValue = videoBrightness, enabled = videoColorMode == CardColorMode.CUSTOM)
-              val videoOpacity by preferences.videoCardSurfaceOpacity.collectAsState()
               SliderPreference(
                 value = videoOpacity,
                 onValueChange = preferences.videoCardSurfaceOpacity::set,
@@ -692,15 +689,18 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 sliderValue = videoOpacity,
               )
               val folderShape by preferences.folderCardShapeStyle.collectAsState()
-              ListPreference(
-                value = folderShape,
-                onValueChange = preferences.folderCardShapeStyle::set,
-                values = CardShapeStyle.entries,
-                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }) },
-                title = { Text(stringResource(R.string.pref_folder_card_shape)) },
+              CardShapeLibraryPicker(
+                title = stringResource(R.string.pref_folder_card_shape),
+                selected = folderShape,
+                folder = true,
+                onSelected = preferences.folderCardShapeStyle::set,
               )
-              CardLibraryPreview(style = folderShape, folder = true)
               val folderColorMode by preferences.folderCardColorMode.collectAsState()
+              val folderHue by preferences.folderCardHue.collectAsState()
+              val folderSaturation by preferences.folderCardSaturation.collectAsState()
+              val folderBrightness by preferences.folderCardBrightness.collectAsState()
+              val folderOpacity by preferences.folderCardSurfaceOpacity.collectAsState()
+              CardLibraryPreview(style = folderShape, folder = true, colorMode = folderColorMode, hue = folderHue, saturation = folderSaturation, brightness = folderBrightness, opacity = folderOpacity)
               ListPreference(
                 value = folderColorMode,
                 onValueChange = preferences.folderCardColorMode::set,
@@ -708,11 +708,8 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
                 title = { Text(stringResource(R.string.pref_folder_card_color_mode)) },
               )
-              val folderHue by preferences.folderCardHue.collectAsState()
               SliderPreference(value = folderHue, onValueChange = preferences.folderCardHue::set, title = { Text(stringResource(R.string.pref_card_color_hue)) }, valueRange = 0f..360f, valueSteps = 35, summary = { Text("${folderHue.roundToInt()}°", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.folderCardHue::set, sliderValue = folderHue, enabled = folderColorMode == CardColorMode.CUSTOM)
-              val folderSaturation by preferences.folderCardSaturation.collectAsState()
               SliderPreference(value = folderSaturation, onValueChange = preferences.folderCardSaturation::set, title = { Text(stringResource(R.string.pref_card_color_saturation)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(folderSaturation * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.folderCardSaturation::set, sliderValue = folderSaturation, enabled = folderColorMode == CardColorMode.CUSTOM)
-              val folderBrightness by preferences.folderCardBrightness.collectAsState()
               SliderPreference(value = folderBrightness, onValueChange = preferences.folderCardBrightness::set, title = { Text(stringResource(R.string.pref_card_color_brightness)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(folderBrightness * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.folderCardBrightness::set, sliderValue = folderBrightness, enabled = folderColorMode == CardColorMode.CUSTOM)
               val folderContainerStyle by preferences.folderIconContainerStyle.collectAsState()
               ListPreference(
@@ -734,21 +731,22 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 sliderValue = folderContainerOpacity,
               )
               val folderIconStyle by preferences.folderIconStyle.collectAsState()
-              ListPreference(
-                value = folderIconStyle,
-                onValueChange = preferences.folderIconStyle::set,
-                values = FolderIconStyle.entries,
-                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
-                title = { Text(stringResource(R.string.pref_folder_icon_library)) },
+              FolderIconLibraryPicker(
+                title = stringResource(R.string.pref_folder_icon_library),
+                selected = folderIconStyle,
+                onSelected = preferences.folderIconStyle::set,
               )
-              FolderIconLibraryPreview(style = folderIconStyle, containerStyle = folderContainerStyle)
               val customFolderIconColor by preferences.folderIconCustomColorEnabled.collectAsState()
+              val folderIconHue by preferences.folderIconHue.collectAsState()
+              val folderIconSaturation by preferences.folderIconSaturation.collectAsState()
+              val folderIconLightness by preferences.folderIconLightness.collectAsState()
+              val folderIconOpacity by preferences.folderIconOpacity.collectAsState()
+              FolderIconLibraryPreview(style = folderIconStyle, containerStyle = folderContainerStyle, customColorEnabled = customFolderIconColor, hue = folderIconHue, saturation = folderIconSaturation, lightness = folderIconLightness, iconOpacity = folderIconOpacity, containerOpacity = folderContainerOpacity)
               SwitchPreference(
                 value = customFolderIconColor,
                 onValueChange = preferences.folderIconCustomColorEnabled::set,
                 title = { Text(stringResource(R.string.pref_folder_icon_custom_color)) },
               )
-              val folderIconHue by preferences.folderIconHue.collectAsState()
               SliderPreference(
                 value = folderIconHue,
                 onValueChange = preferences.folderIconHue::set,
@@ -759,7 +757,6 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 onSliderValueChange = preferences.folderIconHue::set,
                 sliderValue = folderIconHue,
               )
-              val folderIconSaturation by preferences.folderIconSaturation.collectAsState()
               SliderPreference(
                 value = folderIconSaturation,
                 onValueChange = preferences.folderIconSaturation::set,
@@ -771,7 +768,6 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 sliderValue = folderIconSaturation,
                 enabled = customFolderIconColor,
               )
-              val folderIconLightness by preferences.folderIconLightness.collectAsState()
               SliderPreference(
                 value = folderIconLightness,
                 onValueChange = preferences.folderIconLightness::set,
@@ -783,7 +779,6 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 sliderValue = folderIconLightness,
                 enabled = customFolderIconColor,
               )
-              val folderIconOpacity by preferences.folderIconOpacity.collectAsState()
               SliderPreference(
                 value = folderIconOpacity,
                 onValueChange = preferences.folderIconOpacity::set,
@@ -794,7 +789,6 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 onSliderValueChange = preferences.folderIconOpacity::set,
                 sliderValue = folderIconOpacity,
               )
-              val folderOpacity by preferences.folderCardSurfaceOpacity.collectAsState()
               SliderPreference(
                 value = folderOpacity,
                 onValueChange = preferences.folderCardSurfaceOpacity::set,

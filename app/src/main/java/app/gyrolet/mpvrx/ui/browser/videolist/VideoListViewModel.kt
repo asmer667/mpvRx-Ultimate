@@ -65,6 +65,7 @@ data class VideoWithPlaybackInfo(
   val isOldAndUnplayed: Boolean = false, // true while the NEW badge is eligible
   val isWatched: Boolean = false, // true once the configured watched threshold is reached
   val lastViewedAtMillis: Long? = null,
+  val playbackPositionSeconds: Long? = null,
 )
 
 // Match PlayerActivity: MediaStore items with a real path use local identity; SAF documents
@@ -139,6 +140,7 @@ internal fun buildVideoWithPlaybackInfo(
     video = displayVideo,
     timeRemaining = playbackState?.timeRemaining?.toLong(),
     progressPercentage = progressValue?.takeIf { !video.isAudio && it in 0.01f..0.99f },
+    playbackPositionSeconds = if (playbackState != null && durationSeconds > 0L) (durationSeconds - playbackState.timeRemaining.toLong()).coerceAtLeast(0L) else playbackState?.lastPosition?.toLong()?.takeIf { it > 0L },
     isOldAndUnplayed = !video.isAudio && !isWatched && !hasPlaybackStarted && (playbackState?.newLabelOverride ?: isWithinNewLabelWindow),
     isWatched = isWatched,
   )
@@ -536,7 +538,7 @@ class VideoListViewModel(
         currentTimeMillis = System.currentTimeMillis(),
         newLabelDays = appearancePreferences.unplayedOldVideoDays.get(),
         watchedThreshold = browserPreferences.watchedThreshold.get(),
-      )
+      ).copy(lastViewedAtMillis = currentItems[index].lastViewedAtMillis)
     if (currentItems[index] == updatedItem) return
 
     _videosWithPlaybackInfo.value =

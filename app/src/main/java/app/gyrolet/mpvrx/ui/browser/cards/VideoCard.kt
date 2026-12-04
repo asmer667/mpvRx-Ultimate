@@ -272,6 +272,7 @@ fun VideoCard(
   isOldAndUnplayed: Boolean = false,
   isWatched: Boolean = false,
   lastViewedAtMillis: Long? = null,
+  playbackPositionSeconds: Long? = null,
   isPinned: Boolean = false,
   onThumbClick: () -> Unit = {},
   isGridMode: Boolean = false,
@@ -765,7 +766,7 @@ fun VideoCard(
                   .spacedBy(4.dp),
             ) {
               lastViewedAtMillis?.takeIf { it > 0L }?.let { timestamp ->
-                LastViewedChip(timestampMillis = timestamp, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
+                LastViewedChip(timestampMillis = timestamp, playbackPositionSeconds = playbackPositionSeconds, isRecentlyPlayed = isRecentlyPlayed, progressPercentage = progressPercentage, isWatched = isWatched, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
               }
               if (sourceLabel != null) {
                 SourceChip(label = sourceLabel, color = sourceColor ?: MaterialTheme.colorScheme.surfaceContainerHigh, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
@@ -1117,7 +1118,7 @@ fun VideoCard(
                     .spacedBy(4.dp),
               ) {
                 lastViewedAtMillis?.takeIf { it > 0L }?.let { timestamp ->
-                  LastViewedChip(timestampMillis = timestamp, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
+                  LastViewedChip(timestampMillis = timestamp, playbackPositionSeconds = playbackPositionSeconds, isRecentlyPlayed = isRecentlyPlayed, progressPercentage = progressPercentage, isWatched = isWatched, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
                 }
                 if (sourceLabel != null) {
                   SourceChip(label = sourceLabel, color = sourceColor ?: MaterialTheme.colorScheme.surfaceContainerHigh, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
@@ -1308,6 +1309,10 @@ private val CARD_DATE_FORMATTER: java.time.format.DateTimeFormatter =
 @Composable
 private fun LastViewedChip(
   timestampMillis: Long,
+  playbackPositionSeconds: Long?,
+  isRecentlyPlayed: Boolean,
+  progressPercentage: Float?,
+  isWatched: Boolean,
   capsuleStyle: MetadataCapsuleStyle,
   capsuleOpacity: Float,
 ) {
@@ -1318,6 +1323,13 @@ private fun LastViewedChip(
     elapsedMinutes < 1_440L -> stringResource(R.string.video_last_viewed_hours, (elapsedMinutes / 60L).toInt())
     else -> stringResource(R.string.video_last_viewed_days, (elapsedMinutes / 1_440L).toInt())
   }
+  val eyeTint = when {
+    isRecentlyPlayed -> Color(0xFF43C879)
+    isWatched || (progressPercentage ?: 0f) >= 0.90f -> Color(0xFF9AA0AA)
+    (playbackPositionSeconds ?: 0L) > 0L || (progressPercentage ?: 0f) > 0.005f -> Color(0xFFFFC247)
+    else -> Color(0xFFE45B62)
+  }
+  val positionLabel = playbackPositionSeconds?.takeIf { it > 0L }?.let(::formatPlaybackPosition)
   Row(
     modifier = Modifier
       .background(
@@ -1332,10 +1344,23 @@ private fun LastViewedChip(
       imageVector = Icons.RoundedFilled.Visibility,
       contentDescription = stringResource(R.string.video_last_viewed_content_description),
       modifier = Modifier.size(13.dp),
-      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      tint = eyeTint,
     )
-    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    Text(
+      text = if (positionLabel != null) "$label · $positionLabel" else label,
+      style = MaterialTheme.typography.labelSmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      maxLines = 1,
+    )
   }
+}
+
+private fun formatPlaybackPosition(totalSeconds: Long): String {
+  val hours = totalSeconds / 3600L
+  val minutes = (totalSeconds % 3600L) / 60L
+  val seconds = totalSeconds % 60L
+  return if (hours > 0L) "%d:%02d:%02d".format(java.util.Locale.ROOT, hours, minutes, seconds)
+  else "%d:%02d".format(java.util.Locale.ROOT, minutes, seconds)
 }
 
 internal fun formatVideoCardDate(timestampSeconds: Long): String =

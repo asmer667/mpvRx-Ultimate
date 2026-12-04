@@ -216,6 +216,7 @@ fun FolderCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   isRecentlyPlayed: Boolean = false,
+  isPreviouslyViewed: Boolean = false,
   onLongClick: (() -> Unit)? = null,
   isSelected: Boolean = false,
   onThumbClick: () -> Unit = {},
@@ -588,24 +589,29 @@ fun FolderCard(
 
           Spacer(modifier = Modifier.height(4.dp))
 
-          Text(
-            folder.name,
-            style = MaterialTheme.typography.titleMedium,
-            color =
-              when {
-                isActive -> MaterialTheme.colorScheme.primary
-                isRecentlyPlayed -> MaterialTheme.colorScheme.tertiary
-                else -> MaterialTheme.colorScheme.onSurface.onWallpaper()
-              },
-            maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
-            textAlign =
-              if (centerGridTitles) {
-                androidx.compose.ui.text.style.TextAlign.Center
-              } else {
-                androidx.compose.ui.text.style.TextAlign.Start
-              },
-          )
+          val folderStatusColor = when {
+            isActive || isRecentlyPlayed -> Color(0xFF43C879)
+            isPreviouslyViewed -> Color(0xFFE45B62)
+            else -> MaterialTheme.colorScheme.onSurface.onWallpaper()
+          }
+          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (isActive || isRecentlyPlayed || isPreviouslyViewed) {
+              Icon(
+                imageVector = Icons.RoundedFilled.Visibility,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = folderStatusColor,
+              )
+            }
+            Text(
+              folder.name,
+              style = MaterialTheme.typography.titleMedium,
+              color = folderStatusColor,
+              maxLines = maxLines,
+              overflow = TextOverflow.Ellipsis,
+              textAlign = if (centerGridTitles) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
+            )
+          }
 
           if (showTotalVideosChip && folder.videoCount > 0) {
             Text(
@@ -715,18 +721,28 @@ fun FolderCard(
           Column(
             modifier = Modifier.weight(1f),
           ) {
-            Text(
-              folder.name,
-              style = MaterialTheme.typography.titleMedium,
-              color =
-                when {
-                  isActive -> MaterialTheme.colorScheme.primary
-                  isRecentlyPlayed -> MaterialTheme.colorScheme.tertiary
-                  else -> MaterialTheme.colorScheme.onSurface.onWallpaper()
-                },
-              maxLines = maxLines,
-              overflow = TextOverflow.Ellipsis,
-            )
+            val folderStatusColor = when {
+              isActive || isRecentlyPlayed -> Color(0xFF43C879)
+              isPreviouslyViewed -> Color(0xFFE45B62)
+              else -> MaterialTheme.colorScheme.onSurface.onWallpaper()
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+              if (isActive || isRecentlyPlayed || isPreviouslyViewed) {
+                Icon(
+                  imageVector = Icons.RoundedFilled.Visibility,
+                  contentDescription = null,
+                  modifier = Modifier.size(14.dp),
+                  tint = folderStatusColor,
+                )
+              }
+              Text(
+                folder.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = folderStatusColor,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
             if (showFolderPath && parentPath.isNotEmpty()) {
               Text(
                 parentPath,

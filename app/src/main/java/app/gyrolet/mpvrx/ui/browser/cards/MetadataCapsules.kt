@@ -52,6 +52,21 @@ internal fun rememberMetadataCapsuleShape(
   return rememberCardShape(availableStyles[cardStyleIndex], AppShapeScale.small)
 }
 
-internal fun metadataCapsuleColor(color: Color, opacity: Float): Color =
-  color.copy(alpha = (color.alpha * opacity.coerceIn(0f, 1f)).coerceIn(0f, 1f))
+/**
+ * Capsule colors use a compact independent palette instead of inheriting the app theme colors.
+ * The foreground generation rotates the palette on each real app return; the source color hash
+ * only separates semantic roles that already pass different container colors.
+ */
+internal fun metadataCapsuleColor(color: Color, opacity: Float): Color {
+  val generation = CardShapeSession.generation.intValue
+  val palette = floatArrayOf(218f, 264f, 188f, 34f, 326f, 146f, 12f, 48f)
+  val paletteIndex = (color.hashCode().ushr(1) + generation * 3).mod(palette.size)
+  val alpha = (color.alpha * opacity.coerceIn(0f, 1f)).coerceIn(0f, 1f)
+  return Color.hsv(
+    hue = palette[paletteIndex],
+    saturation = 0.58f,
+    value = 0.76f,
+    alpha = alpha,
+  )
+}
 

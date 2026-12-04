@@ -228,6 +228,7 @@ object FolderListScreen : Screen {
     // State collection
     val videoFolders by viewModel.videoFolders.collectAsStateWithLifecycle()
     val foldersWithNewCount by viewModel.foldersWithNewCount.collectAsStateWithLifecycle()
+    val recentlyViewedFolderPaths by viewModel.recentlyViewedFolderPaths.collectAsStateWithLifecycle()
     val recentlyPlayedFilePath by viewModel.recentlyPlayedFilePath.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val scanStatus by viewModel.scanStatus.collectAsStateWithLifecycle()
@@ -1043,6 +1044,7 @@ object FolderListScreen : Screen {
                   foldersWithNewCount = foldersWithNewCount,
                   pinnedFolderPaths = pinnedFolderPaths,
                   recentlyPlayedFilePath = recentlyPlayedFilePath,
+                  recentlyViewedFolderPaths = recentlyViewedFolderPaths,
                   isLoading = isLoading,
                   scanStatus = scanStatus,
                   hasCompletedInitialLoad = hasCompletedInitialLoad,
@@ -1473,6 +1475,7 @@ private fun FolderListContent(
   foldersWithNewCount: List<app.gyrolet.mpvrx.ui.browser.folderlist.FolderWithNewCount>,
   pinnedFolderPaths: Set<String>,
   recentlyPlayedFilePath: String?,
+  recentlyViewedFolderPaths: Set<String> = emptySet(),
   isLoading: Boolean,
   scanStatus: String?,
   hasCompletedInitialLoad: Boolean,
@@ -1677,6 +1680,7 @@ private fun GridContent(
             .localPathOf(android.net.Uri.parse(folder.path))
             ?: folder.path
         val isRecentlyPlayed = recentlyPlayedParent == folderPath
+        val isPreviouslyViewed = folderPath in recentlyViewedFolderPaths
         val newCount = newCountByBucketId[folder.bucketId] ?: 0
 
         val isActive = isDualPaneActive && folder.bucketId == selectedFolderBucketId
@@ -1692,6 +1696,7 @@ private fun GridContent(
               selectionManager.isSelected(folders[neighbor])
             },
           isRecentlyPlayed = isRecentlyPlayed,
+          isPreviouslyViewed = isPreviouslyViewed,
           onClick = { onFolderClick(folder) },
           onLongClick = if (archiveFolder) null else ({ onFolderLongClick(folder) }),
           onThumbClick =
@@ -1816,6 +1821,7 @@ private fun ListContent(
             .localPathOf(android.net.Uri.parse(folder.path))
             ?: folder.path
         val isRecentlyPlayed = recentlyPlayedParent == folderPath
+        val isPreviouslyViewed = folderPath in recentlyViewedFolderPaths
         val newCount = newCountByBucketId[folder.bucketId] ?: 0
 
         val isActive = isDualPaneActive && folder.bucketId == selectedFolderBucketId
@@ -1829,6 +1835,7 @@ private fun ListContent(
               selectionManager.isSelected(folders[neighbor])
             },
           isRecentlyPlayed = isRecentlyPlayed,
+          isPreviouslyViewed = isPreviouslyViewed,
           onClick = { onFolderClick(folder) },
           onLongClick = if (archiveFolder) null else ({ onFolderLongClick(folder) }),
           onThumbClick =

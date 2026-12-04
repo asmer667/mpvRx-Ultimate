@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.ui.browser.cards.CardShapeStyle
 import app.gyrolet.mpvrx.ui.browser.cards.rememberCardShape
@@ -22,13 +24,19 @@ import app.gyrolet.mpvrx.ui.browser.cards.rememberCardShape
 internal fun CardLibraryPreview(
   style: CardShapeStyle,
   folder: Boolean,
+  colorMode: app.gyrolet.mpvrx.ui.browser.cards.CardColorMode = app.gyrolet.mpvrx.ui.browser.cards.CardColorMode.MATERIAL_YOU,
+  hue: Float = 265f,
+  saturation: Float = 0.18f,
+  brightness: Float = if (folder) 0.24f else 0.18f,
+  opacity: Float = 1f,
 ) {
   val shape = rememberCardShape(style, MaterialTheme.shapes.large)
+  val previewColor = app.gyrolet.mpvrx.ui.browser.cards.resolveCardContainerColor(colorMode, hue, saturation, brightness)
   Surface(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     shape = shape,
-    color = if (folder) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor = if (folder) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+    color = previewColor.copy(alpha = opacity.coerceIn(0f, 1f)),
+    contentColor = if (previewColor.luminance() < 0.42f) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
     tonalElevation = 1.dp,
   ) {
     Row(
@@ -99,13 +107,20 @@ internal fun MetadataCapsuleLibraryPreview(style: app.gyrolet.mpvrx.ui.browser.c
 internal fun FolderIconLibraryPreview(
   style: app.gyrolet.mpvrx.ui.browser.cards.FolderIconStyle,
   containerStyle: app.gyrolet.mpvrx.ui.browser.cards.FolderIconContainerStyle,
+  customColorEnabled: Boolean = false,
+  hue: Float = 265f,
+  saturation: Float = 0.42f,
+  lightness: Float = 0.82f,
+  iconOpacity: Float = 1f,
+  containerOpacity: Float = 0.18f,
 ) {
   val shape = app.gyrolet.mpvrx.ui.browser.cards.rememberFolderIconContainerShape(containerStyle)
+  val glyphColor = if (customColorEnabled) androidx.compose.ui.graphics.Color.hsv(hue.coerceIn(0f, 360f), saturation.coerceIn(0f, 1f), lightness.coerceIn(0f, 1f), iconOpacity.coerceIn(0f, 1f)) else MaterialTheme.colorScheme.secondary
   Surface(
     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
     shape = shape,
-    color = MaterialTheme.colorScheme.secondaryContainer,
-    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = containerOpacity.coerceIn(0f, 1f)),
+    contentColor = glyphColor,
   ) {
     androidx.compose.foundation.layout.Box(
       modifier = Modifier.padding(12.dp),
@@ -115,6 +130,7 @@ internal fun FolderIconLibraryPreview(
         imageVector = app.gyrolet.mpvrx.ui.browser.cards.rememberFolderIconGlyph(style),
         contentDescription = null,
         modifier = Modifier.size(44.dp),
+        tint = glyphColor,
       )
     }
   }
