@@ -11,6 +11,7 @@ package app.gyrolet.mpvrx.ui.browser.cards
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -766,7 +767,7 @@ fun VideoCard(
                   .spacedBy(4.dp),
             ) {
               lastViewedAtMillis?.takeIf { it > 0L }?.let { timestamp ->
-                LastViewedChip(timestampMillis = timestamp, playbackPositionSeconds = playbackPositionSeconds, isRecentlyPlayed = isRecentlyPlayed, progressPercentage = progressPercentage, isWatched = isWatched, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
+                LastViewedChip(timestampMillis = timestamp, playbackPositionSeconds = playbackPositionSeconds, isRecentlyPlayed = isRecentlyPlayed, progressPercentage = progressPercentage, isWatched = isWatched, capsuleStyle = MetadataCapsuleStyle.AUTO, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
               }
               if (sourceLabel != null) {
                 SourceChip(label = sourceLabel, color = sourceColor ?: MaterialTheme.colorScheme.surfaceContainerHigh, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
@@ -1118,7 +1119,7 @@ fun VideoCard(
                     .spacedBy(4.dp),
               ) {
                 lastViewedAtMillis?.takeIf { it > 0L }?.let { timestamp ->
-                  LastViewedChip(timestampMillis = timestamp, playbackPositionSeconds = playbackPositionSeconds, isRecentlyPlayed = isRecentlyPlayed, progressPercentage = progressPercentage, isWatched = isWatched, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
+                  LastViewedChip(timestampMillis = timestamp, playbackPositionSeconds = playbackPositionSeconds, isRecentlyPlayed = isRecentlyPlayed, progressPercentage = progressPercentage, isWatched = isWatched, capsuleStyle = MetadataCapsuleStyle.AUTO, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
                 }
                 if (sourceLabel != null) {
                   SourceChip(label = sourceLabel, color = sourceColor ?: MaterialTheme.colorScheme.surfaceContainerHigh, capsuleStyle = resolvedUiConfig.capsuleStyle, capsuleOpacity = resolvedUiConfig.capsuleOpacity)
@@ -1304,6 +1305,10 @@ private val CARD_DATE_FORMATTER: java.time.format.DateTimeFormatter =
   java.time.format.DateTimeFormatter
     .ofPattern("MMM dd, yyyy")
     .withZone(java.time.ZoneId.systemDefault())
+private val LAST_VIEWED_CLOCK_FORMATTER: java.time.format.DateTimeFormatter =
+  java.time.format.DateTimeFormatter
+    .ofPattern("h:mm a", java.util.Locale.getDefault())
+    .withZone(java.time.ZoneId.systemDefault())
 
 
 @Composable
@@ -1330,28 +1335,39 @@ private fun LastViewedChip(
     else -> Color(0xFFE45B62)
   }
   val positionLabel = playbackPositionSeconds?.takeIf { it > 0L }?.let(::formatPlaybackPosition)
-  Row(
-    modifier = Modifier
-      .background(
-        metadataCapsuleColor(MaterialTheme.colorScheme.surfaceContainerHigh, capsuleOpacity),
-        rememberMetadataCapsuleShape(MetadataCapsuleKind.DATE, capsuleStyle),
-      )
-      .padding(horizontal = 7.dp, vertical = 4.dp),
-    horizontalArrangement = Arrangement.spacedBy(4.dp),
-    verticalAlignment = Alignment.CenterVertically,
+  val clockLabel = LAST_VIEWED_CLOCK_FORMATTER.format(java.time.Instant.ofEpochMilli(timestampMillis))
+  val glassAlpha = if (isRecentlyPlayed) 0.24f else 0.11f
+  val edgeAlpha = if (isRecentlyPlayed) 0.78f else 0.34f
+  Surface(
+    shape = rememberMetadataCapsuleShape(MetadataCapsuleKind.DATE, capsuleStyle),
+    color = eyeTint.copy(alpha = glassAlpha * capsuleOpacity.coerceIn(0f, 1f)),
+    contentColor = MaterialTheme.colorScheme.onSurface,
+    border = BorderStroke(1.dp, eyeTint.copy(alpha = edgeAlpha * capsuleOpacity.coerceIn(0f, 1f))),
+    shadowElevation = if (isRecentlyPlayed) 4.dp else 1.dp,
   ) {
-    Icon(
-      imageVector = Icons.RoundedFilled.Visibility,
-      contentDescription = stringResource(R.string.video_last_viewed_content_description),
-      modifier = Modifier.size(13.dp),
-      tint = eyeTint,
-    )
-    Text(
-      text = if (positionLabel != null) "$label · $positionLabel" else label,
-      style = MaterialTheme.typography.labelSmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      maxLines = 1,
-    )
+    Row(
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+      horizontalArrangement = Arrangement.spacedBy(5.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Icon(
+        imageVector = Icons.RoundedFilled.Visibility,
+        contentDescription = stringResource(R.string.video_last_viewed_content_description),
+        modifier = Modifier.size(13.dp),
+        tint = eyeTint,
+      )
+      Text(
+        text = buildString {
+          append(label)
+          if (positionLabel != null) append(" · عند ").append(positionLabel)
+          append(" · ").append(clockLabel)
+        },
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
   }
 }
 

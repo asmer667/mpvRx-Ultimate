@@ -10,6 +10,7 @@
 package app.gyrolet.mpvrx.ui.browser.cards
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -52,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.domain.archive.ZipArchiveMedia
@@ -109,6 +112,74 @@ data class FolderCardUiConfig(
   val folderIconSaturation: Float = 0.42f,
   val folderIconLightness: Float = 0.82f,
 )
+
+/**
+ * Folder cards intentionally render folder glyphs only. Filename-based app/file logos are not
+ * suitable here because they can visually turn a directory into a WhatsApp/Telegram/file card.
+ * Open/closed folder variants are stable per folder, so scrolling does not animate or shuffle them.
+ */
+@Composable
+private fun FolderOnlyPlaceholderIcon(
+  name: String,
+  path: String,
+  folderIconStyle: FolderIconStyle,
+  containerStyle: FolderIconContainerStyle,
+  containerOpacity: Float,
+  iconOpacity: Float,
+  customColorEnabled: Boolean,
+  iconHue: Float,
+  iconSaturation: Float,
+  iconLightness: Float,
+  contentDescription: String?,
+  modifier: Modifier,
+  tint: Color,
+) {
+  val openFolder = ((name.hashCode() xor path.hashCode() xor folderIconStyle.ordinal) and 1) == 0
+  val glyphColor = if (customColorEnabled) {
+    Color.hsv(
+      iconHue.coerceIn(0f, 360f),
+      iconSaturation.coerceIn(0f, 1f),
+      iconLightness.coerceIn(0f, 1f),
+      iconOpacity.coerceIn(0f, 1f),
+    )
+  } else tint.copy(alpha = iconOpacity.coerceIn(0f, 1f))
+  Surface(
+    modifier = modifier,
+    shape = rememberFolderIconContainerShape(containerStyle),
+    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = containerOpacity.coerceIn(0f, 1f)),
+    contentColor = glyphColor,
+    border = androidx.compose.foundation.BorderStroke(1.dp, glyphColor.copy(alpha = 0.22f)),
+    shadowElevation = 2.dp,
+  ) {
+    Canvas(Modifier.padding(10.dp).fillMaxSize()) {
+      val folder = Path().apply {
+        moveTo(7f, 18f)
+        lineTo(36f, 18f)
+        lineTo(45f, 27f)
+        lineTo(91f, 27f)
+        if (openFolder) {
+          lineTo(78f, 68f)
+          quadraticTo(76f, 74f, 69f, 74f)
+          lineTo(9f, 74f)
+          quadraticTo(3f, 74f, 5f, 67f)
+          close()
+        } else {
+          cubicTo(96f, 27f, 98f, 32f, 96f, 39f)
+          lineTo(88f, 68f)
+          cubicTo(87f, 73f, 83f, 75f, 77f, 75f)
+          lineTo(9f, 75f)
+          cubicTo(3f, 75f, 2f, 71f, 3f, 65f)
+          lineTo(3f, 25f)
+          cubicTo(3f, 20f, 4f, 18f, 7f, 18f)
+          close()
+        }
+      }
+      scale(size.width / 100f, size.height / 100f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+        drawPath(folder, glyphColor)
+      }
+    }
+  }
+}
 
 /** Hoist this once per screen and pass the result to every card rather than collecting per item. */
 @Composable
@@ -494,10 +565,9 @@ fun FolderCard(
                 contentScale = ContentScale.Crop,
               )
             } else {
-              FolderPlaceholderIcon(
+              FolderOnlyPlaceholderIcon(
                 name = folder.name,
                 path = folder.path,
-                customIcon = customIcon,
                 folderIconStyle = resolvedUiConfig.folderIconStyle,
                 containerStyle = resolvedUiConfig.folderIconContainerStyle,
                 containerOpacity = resolvedUiConfig.folderIconContainerOpacity,
@@ -591,7 +661,7 @@ fun FolderCard(
 
           val folderStatusColor = when {
             isActive || isRecentlyPlayed -> Color(0xFF43C879)
-            isPreviouslyViewed -> Color(0xFFE45B62)
+            isPreviouslyViewed -> Color(0xFF9AA0AA)
             else -> MaterialTheme.colorScheme.onSurface.onWallpaper()
           }
           Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -665,10 +735,9 @@ fun FolderCard(
                 contentScale = ContentScale.Crop,
               )
             } else {
-              FolderPlaceholderIcon(
+              FolderOnlyPlaceholderIcon(
                 name = folder.name,
                 path = folder.path,
-                customIcon = customIcon,
                 folderIconStyle = resolvedUiConfig.folderIconStyle,
                 containerStyle = resolvedUiConfig.folderIconContainerStyle,
                 containerOpacity = resolvedUiConfig.folderIconContainerOpacity,
@@ -723,7 +792,7 @@ fun FolderCard(
           ) {
             val folderStatusColor = when {
               isActive || isRecentlyPlayed -> Color(0xFF43C879)
-              isPreviouslyViewed -> Color(0xFFE45B62)
+              isPreviouslyViewed -> Color(0xFF9AA0AA)
               else -> MaterialTheme.colorScheme.onSurface.onWallpaper()
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {

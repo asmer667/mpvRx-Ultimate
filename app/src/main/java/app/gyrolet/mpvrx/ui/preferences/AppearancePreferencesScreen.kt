@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +28,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +48,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.window.Dialog
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.domain.thumbnail.ThumbnailRepository
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
@@ -675,18 +685,14 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
                 title = { Text(stringResource(R.string.pref_video_card_color_mode)) },
               )
-              SliderPreference(value = videoHue, onValueChange = preferences.videoCardHue::set, title = { Text(stringResource(R.string.pref_card_color_hue)) }, valueRange = 0f..360f, valueSteps = 35, summary = { Text("${videoHue.roundToInt()}°", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.videoCardHue::set, sliderValue = videoHue, enabled = videoColorMode == CardColorMode.CUSTOM)
-              SliderPreference(value = videoSaturation, onValueChange = preferences.videoCardSaturation::set, title = { Text(stringResource(R.string.pref_card_color_saturation)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(videoSaturation * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.videoCardSaturation::set, sliderValue = videoSaturation, enabled = videoColorMode == CardColorMode.CUSTOM)
-              SliderPreference(value = videoBrightness, onValueChange = preferences.videoCardBrightness::set, title = { Text(stringResource(R.string.pref_card_color_brightness)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(videoBrightness * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.videoCardBrightness::set, sliderValue = videoBrightness, enabled = videoColorMode == CardColorMode.CUSTOM)
-              SliderPreference(
-                value = videoOpacity,
-                onValueChange = preferences.videoCardSurfaceOpacity::set,
-                title = { Text(stringResource(R.string.pref_video_card_opacity)) },
-                valueRange = 0f..1f,
-                valueSteps = 19,
-                summary = { Text("${(videoOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
-                onSliderValueChange = preferences.videoCardSurfaceOpacity::set,
-                sliderValue = videoOpacity,
+              VisualSliderDialogLauncher(
+                title = "ضبط بطاقة الفيديو",
+                sliders = listOf(
+                  VisualSliderItem("درجة اللون", videoHue, 0f..360f, 35, "${videoHue.roundToInt()}°", videoColorMode == CardColorMode.CUSTOM, preferences.videoCardHue::set),
+                  VisualSliderItem("التشبع", videoSaturation, 0f..1f, 19, "${(videoSaturation * 100).roundToInt()}%", videoColorMode == CardColorMode.CUSTOM, preferences.videoCardSaturation::set),
+                  VisualSliderItem("سطوع البطاقة", videoBrightness, 0f..1f, 19, "${(videoBrightness * 100).roundToInt()}%", videoColorMode == CardColorMode.CUSTOM, preferences.videoCardBrightness::set),
+                  VisualSliderItem("شفافية البطاقة", videoOpacity, 0f..1f, 19, "${(videoOpacity * 100).roundToInt()}%", true, preferences.videoCardSurfaceOpacity::set),
+                ),
               )
               val folderShape by preferences.folderCardShapeStyle.collectAsState()
               CardShapeLibraryPicker(
@@ -708,9 +714,15 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
                 title = { Text(stringResource(R.string.pref_folder_card_color_mode)) },
               )
-              SliderPreference(value = folderHue, onValueChange = preferences.folderCardHue::set, title = { Text(stringResource(R.string.pref_card_color_hue)) }, valueRange = 0f..360f, valueSteps = 35, summary = { Text("${folderHue.roundToInt()}°", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.folderCardHue::set, sliderValue = folderHue, enabled = folderColorMode == CardColorMode.CUSTOM)
-              SliderPreference(value = folderSaturation, onValueChange = preferences.folderCardSaturation::set, title = { Text(stringResource(R.string.pref_card_color_saturation)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(folderSaturation * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.folderCardSaturation::set, sliderValue = folderSaturation, enabled = folderColorMode == CardColorMode.CUSTOM)
-              SliderPreference(value = folderBrightness, onValueChange = preferences.folderCardBrightness::set, title = { Text(stringResource(R.string.pref_card_color_brightness)) }, valueRange = 0f..1f, valueSteps = 19, summary = { Text("${(folderBrightness * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) }, onSliderValueChange = preferences.folderCardBrightness::set, sliderValue = folderBrightness, enabled = folderColorMode == CardColorMode.CUSTOM)
+              VisualSliderDialogLauncher(
+                title = "ضبط بطاقة المجلد",
+                sliders = listOf(
+                  VisualSliderItem("درجة اللون", folderHue, 0f..360f, 35, "${folderHue.roundToInt()}°", folderColorMode == CardColorMode.CUSTOM, preferences.folderCardHue::set),
+                  VisualSliderItem("التشبع", folderSaturation, 0f..1f, 19, "${(folderSaturation * 100).roundToInt()}%", folderColorMode == CardColorMode.CUSTOM, preferences.folderCardSaturation::set),
+                  VisualSliderItem("سطوع البطاقة", folderBrightness, 0f..1f, 19, "${(folderBrightness * 100).roundToInt()}%", folderColorMode == CardColorMode.CUSTOM, preferences.folderCardBrightness::set),
+                  VisualSliderItem("شفافية البطاقة", folderOpacity, 0f..1f, 19, "${(folderOpacity * 100).roundToInt()}%", true, preferences.folderCardSurfaceOpacity::set),
+                ),
+              )
               val folderContainerStyle by preferences.folderIconContainerStyle.collectAsState()
               ListPreference(
                 value = folderContainerStyle,
@@ -720,16 +732,6 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 title = { Text(stringResource(R.string.pref_folder_icon_container)) },
               )
               val folderContainerOpacity by preferences.folderIconContainerOpacity.collectAsState()
-              SliderPreference(
-                value = folderContainerOpacity,
-                onValueChange = preferences.folderIconContainerOpacity::set,
-                title = { Text(stringResource(R.string.pref_folder_icon_container_opacity)) },
-                valueRange = 0f..1f,
-                valueSteps = 19,
-                summary = { Text("${(folderContainerOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
-                onSliderValueChange = preferences.folderIconContainerOpacity::set,
-                sliderValue = folderContainerOpacity,
-              )
               val folderIconStyle by preferences.folderIconStyle.collectAsState()
               FolderIconLibraryPicker(
                 title = stringResource(R.string.pref_folder_icon_library),
@@ -747,57 +749,15 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 onValueChange = preferences.folderIconCustomColorEnabled::set,
                 title = { Text(stringResource(R.string.pref_folder_icon_custom_color)) },
               )
-              SliderPreference(
-                value = folderIconHue,
-                onValueChange = preferences.folderIconHue::set,
-                title = { Text(stringResource(R.string.pref_folder_icon_hue)) },
-                valueRange = 0f..360f,
-                valueSteps = 35,
-                summary = { Text("${folderIconHue.roundToInt()}°", color = MaterialTheme.colorScheme.outline) },
-                onSliderValueChange = preferences.folderIconHue::set,
-                sliderValue = folderIconHue,
-              )
-              SliderPreference(
-                value = folderIconSaturation,
-                onValueChange = preferences.folderIconSaturation::set,
-                title = { Text(stringResource(R.string.pref_folder_icon_saturation)) },
-                valueRange = 0f..1f,
-                valueSteps = 19,
-                summary = { Text("${(folderIconSaturation * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
-                onSliderValueChange = preferences.folderIconSaturation::set,
-                sliderValue = folderIconSaturation,
-                enabled = customFolderIconColor,
-              )
-              SliderPreference(
-                value = folderIconLightness,
-                onValueChange = preferences.folderIconLightness::set,
-                title = { Text(stringResource(R.string.pref_folder_icon_lightness)) },
-                valueRange = 0f..1f,
-                valueSteps = 19,
-                summary = { Text("${(folderIconLightness * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
-                onSliderValueChange = preferences.folderIconLightness::set,
-                sliderValue = folderIconLightness,
-                enabled = customFolderIconColor,
-              )
-              SliderPreference(
-                value = folderIconOpacity,
-                onValueChange = preferences.folderIconOpacity::set,
-                title = { Text(stringResource(R.string.pref_folder_icon_opacity)) },
-                valueRange = 0f..1f,
-                valueSteps = 19,
-                summary = { Text("${(folderIconOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
-                onSliderValueChange = preferences.folderIconOpacity::set,
-                sliderValue = folderIconOpacity,
-              )
-              SliderPreference(
-                value = folderOpacity,
-                onValueChange = preferences.folderCardSurfaceOpacity::set,
-                title = { Text(stringResource(R.string.pref_folder_card_opacity)) },
-                valueRange = 0f..1f,
-                valueSteps = 19,
-                summary = { Text("${(folderOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
-                onSliderValueChange = preferences.folderCardSurfaceOpacity::set,
-                sliderValue = folderOpacity,
+              VisualSliderDialogLauncher(
+                title = "ضبط أيقونة المجلد",
+                sliders = listOf(
+                  VisualSliderItem("درجة لون الأيقونة", folderIconHue, 0f..360f, 35, "${folderIconHue.roundToInt()}°", customFolderIconColor, preferences.folderIconHue::set),
+                  VisualSliderItem("تشبع الأيقونة", folderIconSaturation, 0f..1f, 19, "${(folderIconSaturation * 100).roundToInt()}%", customFolderIconColor, preferences.folderIconSaturation::set),
+                  VisualSliderItem("إضاءة الأيقونة", folderIconLightness, 0f..1f, 19, "${(folderIconLightness * 100).roundToInt()}%", customFolderIconColor, preferences.folderIconLightness::set),
+                  VisualSliderItem("شفافية الأيقونة", folderIconOpacity, 0f..1f, 19, "${(folderIconOpacity * 100).roundToInt()}%", true, preferences.folderIconOpacity::set),
+                  VisualSliderItem("شفافية الحاوية", folderContainerOpacity, 0f..1f, 19, "${(folderContainerOpacity * 100).roundToInt()}%", true, preferences.folderIconContainerOpacity::set),
+                ),
               )
             }
           }
@@ -842,24 +802,18 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
           item {
             ExpressivePreferenceGroup {
               val capsuleStyle by preferences.metadataCapsuleStyle.collectAsState()
-              ListPreference(
-                value = capsuleStyle,
-                onValueChange = preferences.metadataCapsuleStyle::set,
-                values = MetadataCapsuleStyle.entries,
-                valueToText = { AnnotatedString(it.name.replace('_', ' ').lowercase().replaceFirstChar { c -> c.uppercase() }) },
-                title = { Text(stringResource(R.string.pref_metadata_capsule_library)) },
+              MetadataCapsuleShapePicker(
+                title = stringResource(R.string.pref_metadata_capsule_library),
+                selected = capsuleStyle,
+                onSelected = preferences.metadataCapsuleStyle::set,
               )
               MetadataCapsuleLibraryPreview(style = capsuleStyle)
               val capsuleOpacity by preferences.metadataCapsuleOpacity.collectAsState()
-              SliderPreference(
-                value = capsuleOpacity,
-                onValueChange = preferences.metadataCapsuleOpacity::set,
-                title = { Text(stringResource(R.string.pref_metadata_capsule_opacity)) },
-                valueRange = 0f..1f,
-                valueSteps = 19,
-                summary = { Text("${(capsuleOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.outline) },
-                onSliderValueChange = preferences.metadataCapsuleOpacity::set,
-                sliderValue = capsuleOpacity,
+              VisualSliderDialogLauncher(
+                title = "ضبط كبسولات المعلومات",
+                sliders = listOf(
+                  VisualSliderItem("شفافية الكبسولات", capsuleOpacity, 0f..1f, 19, "${(capsuleOpacity * 100).roundToInt()}%", true, preferences.metadataCapsuleOpacity::set),
+                ),
               )
             }
           }
@@ -1403,6 +1357,92 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                   sliderValue = animSpeed,
                 )
               }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/** A single compact entry opens a grouped, scrollable slider sheet with a pinned action footer. */
+private data class VisualSliderItem(
+  val title: String,
+  val value: Float,
+  val range: ClosedFloatingPointRange<Float>,
+  val steps: Int,
+  val valueLabel: String,
+  val enabled: Boolean = true,
+  val onChange: (Float) -> Unit,
+)
+
+@Composable
+private fun VisualSliderDialogLauncher(
+  title: String,
+  sliders: List<VisualSliderItem>,
+) {
+  var expanded by remember { mutableStateOf(false) }
+  Surface(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).clickable { expanded = true },
+    shape = RoundedCornerShape(16.dp),
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Column {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text("تحكم مجمّع · ${sliders.size} إعدادات", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      }
+      Text("ضبط  ›", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    }
+  }
+  if (expanded) {
+    Dialog(onDismissRequest = { expanded = false }) {
+      Surface(
+        modifier = Modifier.fillMaxWidth().heightIn(max = 650.dp),
+        shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 8.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+      ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Text(title, style = MaterialTheme.typography.titleLarge)
+          Text("حرّك المؤشرات داخل هذه النافذة؛ شريط الإغلاق ثابت في الأسفل.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+          ) {
+            sliders.forEach { item ->
+              Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                  Text(item.title, style = MaterialTheme.typography.titleSmall, color = if (item.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                  Text(item.valueLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                Slider(
+                  value = item.value.coerceIn(item.range.start, item.range.endInclusive),
+                  onValueChange = item.onChange,
+                  valueRange = item.range,
+                  steps = item.steps,
+                  enabled = item.enabled,
+                )
+              }
+            }
+          }
+          Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(18.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Text("تُحفظ التغييرات مباشرة", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              Button(onClick = { expanded = false }) { Text("تم") }
             }
           }
         }

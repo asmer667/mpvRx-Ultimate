@@ -2,6 +2,7 @@
 package app.gyrolet.mpvrx.ui.preferences
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,19 +86,21 @@ internal fun MetadataCapsuleLibraryPreview(style: app.gyrolet.mpvrx.ui.browser.c
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     val roles = listOf(
-      app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleKind.SIZE to "1.4 GB",
-      app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleKind.RESOLUTION to "2160p",
-      app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleKind.FRAMERATE to "60 FPS",
-      app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleKind.DATE to "Today",
-      app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleKind.DURATION to "24:18",
+      Triple(app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleKind.SIZE, "1.4 GB", MaterialTheme.colorScheme.tertiary),
+      Triple(app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleKind.RESOLUTION, "2160p", MaterialTheme.colorScheme.primary),
+      Triple(app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleKind.FRAMERATE, "60 FPS", MaterialTheme.colorScheme.secondary),
+      Triple(app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleKind.DATE, "Today", MaterialTheme.colorScheme.outline),
+      Triple(app.gyrolet.mpvrx.ui.browser.cards.MetadataCapsuleKind.DURATION, "24:18", MaterialTheme.colorScheme.tertiary),
     )
-    roles.forEach { (kind, label) ->
+    roles.forEach { (kind, label, accent) ->
       Surface(
         shape = app.gyrolet.mpvrx.ui.browser.cards.rememberMetadataCapsuleShape(kind, style),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = app.gyrolet.mpvrx.ui.browser.cards.metadataCapsuleColor(accent, 0.88f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.48f)),
+        shadowElevation = 2.dp,
       ) {
-        Text(label, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
+        Text(label, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
       }
     }
   }
@@ -127,7 +130,7 @@ internal fun FolderIconLibraryPreview(
       contentAlignment = Alignment.Center,
     ) {
       app.gyrolet.mpvrx.ui.icons.Icon(
-        imageVector = app.gyrolet.mpvrx.ui.browser.cards.rememberFolderIconGlyph(style),
+        imageVector = app.gyrolet.mpvrx.ui.icons.Icons.RoundedFilled.Folder,
         contentDescription = null,
         modifier = Modifier.size(44.dp),
         tint = glyphColor,
