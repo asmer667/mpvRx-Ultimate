@@ -215,12 +215,12 @@ object FolderListScreen : Screen {
     val gesturePreferences = koinInject<GesturePreferences>()
     val foldersPreferences = koinInject<FoldersPreferences>()
     val appearancePreferences = koinInject<AppearancePreferences>()
-  val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
-  val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
-  val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
-  val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
-  val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
-  val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
+    val videoCapsuleStyle by appearancePreferences.metadataCapsuleStyle.collectAsState()
+    val videoCapsuleOpacity by appearancePreferences.metadataCapsuleOpacity.collectAsState()
+    val videoCardColorMode by appearancePreferences.videoCardColorMode.collectAsState()
+    val videoCardHue by appearancePreferences.videoCardHue.collectAsState()
+    val videoCardSaturation by appearancePreferences.videoCardSaturation.collectAsState()
+    val videoCardBrightness by appearancePreferences.videoCardBrightness.collectAsState()
 
     val showQuickPlayFab by appearancePreferences.showQuickPlayFab.collectAsState()
     val quickPlayFabDirect by appearancePreferences.quickPlayFabDirect.collectAsState()
@@ -1558,6 +1558,7 @@ private fun FolderListContent(
           foldersWithNewCount = foldersWithNewCount,
           pinnedFolderPaths = pinnedFolderPaths,
           recentlyPlayedFilePath = recentlyPlayedFilePath,
+          recentlyViewedFolderPaths = recentlyViewedFolderPaths,
           tapThumbnailToSelect = tapThumbnailToSelect,
           navigationBarHeight = navigationBarHeight,
           gridState = gridState,
@@ -1577,6 +1578,7 @@ private fun FolderListContent(
           foldersWithNewCount = foldersWithNewCount,
           pinnedFolderPaths = pinnedFolderPaths,
           recentlyPlayedFilePath = recentlyPlayedFilePath,
+          recentlyViewedFolderPaths = recentlyViewedFolderPaths,
           tapThumbnailToSelect = tapThumbnailToSelect,
           navigationBarHeight = navigationBarHeight,
           listState = listState,
@@ -1600,6 +1602,7 @@ private fun GridContent(
   foldersWithNewCount: List<app.gyrolet.mpvrx.ui.browser.folderlist.FolderWithNewCount>,
   pinnedFolderPaths: Set<String>,
   recentlyPlayedFilePath: String?,
+  recentlyViewedFolderPaths: Set<String> = emptySet(),
   tapThumbnailToSelect: Boolean,
   navigationBarHeight: androidx.compose.ui.unit.Dp,
   gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
@@ -1754,6 +1757,7 @@ private fun ListContent(
   foldersWithNewCount: List<FolderWithNewCount>,
   pinnedFolderPaths: Set<String>,
   recentlyPlayedFilePath: String?,
+  recentlyViewedFolderPaths: Set<String> = emptySet(),
   tapThumbnailToSelect: Boolean,
   navigationBarHeight: androidx.compose.ui.unit.Dp,
   listState: LazyListState,
@@ -1995,7 +1999,6 @@ private fun SearchResultsContent(
         thumbnailGenerator = thumbnailGenerator,
         swipeLeft = swipeLeft,
         swipeRight = swipeRight,
-      
         capsuleStyle = videoCapsuleStyle,
         capsuleOpacity = videoCapsuleOpacity.coerceIn(0f, 1f),
         cardColorMode = videoCardColorMode,
