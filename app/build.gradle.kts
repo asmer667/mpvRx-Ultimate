@@ -45,14 +45,13 @@ val localProperties =
   }
 
 val targetAbiProp = project.findProperty("targetAbi")?.toString() ?: localProperties.getProperty("targetAbi")
-// معطلة افتراضياً لتسريع البناء والاكتفاء بـ 64-bit
-val enableX86 = project.findProperty("enableX86") == "true"
+val enableX86 = project.findProperty("enableX86") != "false"
 val x86Abis = if (enableX86) listOf("x86", "x86_64") else emptyList()
 val activeAbis =
   if (!targetAbiProp.isNullOrBlank()) {
     targetAbiProp.split(",").map { it.trim() }
   } else {
-    listOf("arm64-v8a") + x86Abis
+    listOf("arm64-v8a", "armeabi-v7a") + x86Abis
   }
 val universalOnlyDistributions = setOf("noVulkan", "fongmi", "playstore")
 // Distributions outside Google Play. Play forbids downloaded executable code (yt-dlp) and torrent
@@ -143,14 +142,20 @@ android {
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
       buildConfigField("boolean", "MPV_SUPPORTS_VULKAN", "true")
       buildConfigField("boolean", "MPV_SUPPORTS_MEDIACODEC_VULKAN", "false")
+      // FongMi's mpv ships the GPU motion interpolation core.
       buildConfigField("boolean", "MPV_SUPPORTS_MOTION_INTERPOLATION", "false")
+      // FongMi's mpv can send Dolby Vision straight to MediaCodec with a separate subtitle Surface.
       buildConfigField("boolean", "MPV_SUPPORTS_DOLBY_VISION_DIRECT", "false")
+      // FongMi's mpv swaps the Android Surface inside the running video output.
       buildConfigField("boolean", "MPV_SUPPORTS_IN_PLACE_SURFACE", "false")
+      // FongMi's mpv adds subtitle offset, image subtitle, live, passthrough, disc image,
+      // renderer switch and Android Surface layout options, properties and commands.
       buildConfigField("boolean", "MPV_SUPPORTS_FONGMI_EXTENSIONS", "false")
     }
 
     create("playstore") {
       dimension = "distribution"
+      // Google Play listing package; sideload builds keep app.gyrolet.mpvrx.
       applicationId = "com.gyrolet.mpvrx"
       buildConfigField("boolean", "IS_PLAY_STORE_BUILD", "true")
       buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "false")
@@ -158,9 +163,14 @@ android {
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "true")
       buildConfigField("boolean", "MPV_SUPPORTS_VULKAN", "true")
       buildConfigField("boolean", "MPV_SUPPORTS_MEDIACODEC_VULKAN", "false")
+      // FongMi's mpv ships the GPU motion interpolation core.
       buildConfigField("boolean", "MPV_SUPPORTS_MOTION_INTERPOLATION", "false")
+      // FongMi's mpv can send Dolby Vision straight to MediaCodec with a separate subtitle Surface.
       buildConfigField("boolean", "MPV_SUPPORTS_DOLBY_VISION_DIRECT", "false")
+      // FongMi's mpv swaps the Android Surface inside the running video output.
       buildConfigField("boolean", "MPV_SUPPORTS_IN_PLACE_SURFACE", "false")
+      // FongMi's mpv adds subtitle offset, image subtitle, live, passthrough, disc image,
+      // renderer switch and Android Surface layout options, properties and commands.
       buildConfigField("boolean", "MPV_SUPPORTS_FONGMI_EXTENSIONS", "false")
     }
 
@@ -172,9 +182,14 @@ android {
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
       buildConfigField("boolean", "MPV_SUPPORTS_VULKAN", "false")
       buildConfigField("boolean", "MPV_SUPPORTS_MEDIACODEC_VULKAN", "false")
+      // FongMi's mpv ships the GPU motion interpolation core.
       buildConfigField("boolean", "MPV_SUPPORTS_MOTION_INTERPOLATION", "false")
+      // FongMi's mpv can send Dolby Vision straight to MediaCodec with a separate subtitle Surface.
       buildConfigField("boolean", "MPV_SUPPORTS_DOLBY_VISION_DIRECT", "false")
+      // FongMi's mpv swaps the Android Surface inside the running video output.
       buildConfigField("boolean", "MPV_SUPPORTS_IN_PLACE_SURFACE", "false")
+      // FongMi's mpv adds subtitle offset, image subtitle, live, passthrough, disc image,
+      // renderer switch and Android Surface layout options, properties and commands.
       buildConfigField("boolean", "MPV_SUPPORTS_FONGMI_EXTENSIONS", "false")
     }
 
@@ -186,9 +201,14 @@ android {
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
       buildConfigField("boolean", "MPV_SUPPORTS_VULKAN", "true")
       buildConfigField("boolean", "MPV_SUPPORTS_MEDIACODEC_VULKAN", "true")
+      // FongMi's mpv ships the GPU motion interpolation core.
       buildConfigField("boolean", "MPV_SUPPORTS_MOTION_INTERPOLATION", "true")
+      // FongMi's mpv can send Dolby Vision straight to MediaCodec with a separate subtitle Surface.
       buildConfigField("boolean", "MPV_SUPPORTS_DOLBY_VISION_DIRECT", "true")
+      // FongMi's mpv swaps the Android Surface inside the running video output.
       buildConfigField("boolean", "MPV_SUPPORTS_IN_PLACE_SURFACE", "true")
+      // FongMi's mpv adds subtitle offset, image subtitle, live, passthrough, disc image,
+      // renderer switch and Android Surface layout options, properties and commands.
       buildConfigField("boolean", "MPV_SUPPORTS_FONGMI_EXTENSIONS", "true")
     }
 
@@ -208,6 +228,7 @@ android {
   sourceSets {
     sideloadDistributions.forEach { flavor ->
       getByName(flavor).apply {
+        // AGP's built-in Kotlin requires custom Kotlin directories on this source set.
         kotlin.directories.add("src/sideload/java")
         manifest.srcFile("src/sideload/AndroidManifest.xml")
         assets.directories.add("src/ytdlp/assets")
@@ -239,6 +260,8 @@ android {
         "proguard-rules.pro",
       )
       ndk {
+        // Include native symbol tables in Play Store app bundles for crash/ANR diagnosis.
+        // Keep the smaller symbol-table level instead of bundling full DWARF info.
         debugSymbolLevel = "SYMBOL_TABLE"
       }
     }
@@ -306,6 +329,8 @@ androidComponents {
         dimension == "distribution" && flavor in universalOnlyDistributions
       }
 
+    // Play Console requires a fresh code for each uploaded commit. Both the APK and AAB
+    // use the same history-derived code; rebuilding a commit keeps its identity stable.
     val isPlayStoreRelease =
       variant.buildType == "release" &&
         variant.productFlavors.any { (dimension, flavor) ->
@@ -376,11 +401,13 @@ room {
   schemaDirectory("$projectDir/schemas")
 }
 
+// Ship no ART profiles: AGP otherwise compiles the AndroidX libraries' own profiles into each release.
 tasks.configureEach {
   if (name.startsWith("compile") && name.endsWith("ArtProfile")) enabled = false
 }
 
 configurations.configureEach {
+  // AndroidX pulls ProfileInstaller in only to install those profiles.
   exclude(group = "androidx.profileinstaller", module = "profileinstaller")
 }
 
@@ -449,6 +476,7 @@ dependencies {
   // Network protocol libraries
   implementation(libs.smbj)
   implementation(libs.dcerpc) {
+    // Reuse the existing SMBJ/crypto stack and use Android's Guava flavor.
     exclude(group = "com.hierynomus", module = "smbj")
     exclude(group = "org.bouncycastle", module = "bcprov-jdk18on")
     exclude(group = "com.google.guava", module = "guava")
@@ -468,13 +496,11 @@ dependencies {
   implementation(libs.kyant.backdrop)
   implementation(libs.kyant.shapes)
 
-  // Keep native payloads restricted to arm64-v8a by default to avoid extra ABI builds
+  // Keep both the Java API and native payloads out of the Play Store compilation classpath.
   sideloadDistributions.forEach { flavor ->
     "${flavor}Implementation"(libs.libtorrent4j)
     "${flavor}Implementation"(libs.libtorrent4j.android.arm64)
-    if ("armeabi-v7a" in activeAbis) {
-      "${flavor}Implementation"(libs.libtorrent4j.android.arm)
-    }
+    "${flavor}Implementation"(libs.libtorrent4j.android.arm)
     if (enableX86) {
       "${flavor}Implementation"(libs.libtorrent4j.android.x86)
       "${flavor}Implementation"(libs.libtorrent4j.android.x8664)
