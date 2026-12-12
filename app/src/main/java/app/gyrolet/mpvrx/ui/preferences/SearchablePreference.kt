@@ -96,6 +96,16 @@ object SearchablePreferences {
       )
       add(
         SearchablePreference(
+          titleRes = R.string.pref_appearance_design_mode_title,
+          summaryRes = R.string.pref_appearance_design_mode_description,
+          keywords = listOf("design mode", "original", "light", "dark", "amoled", "fresh", "glass", "visual style"),
+          category = "Appearance",
+          screen = AppearancePreferencesScreen,
+          targetRes = R.string.pref_appearance_design_mode_title,
+        ),
+      )
+      add(
+        SearchablePreference(
           titleRes = R.string.pref_appearance_liquid_glass_title,
           summaryRes = R.string.pref_appearance_liquid_glass_summary,
           keywords = listOf("liquid glass", "glass", "blur", "translucent", "navigation", "seekbar", "switch"),

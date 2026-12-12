@@ -10,14 +10,18 @@
 package app.gyrolet.mpvrx.ui.browser.components
 
 import android.content.res.Configuration
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -43,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -61,14 +66,22 @@ import app.gyrolet.mpvrx.ui.icons.AppIcon
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
+import app.gyrolet.mpvrx.ui.theme.AppDesignMode
 import app.gyrolet.mpvrx.ui.theme.AppMotion
+import app.gyrolet.mpvrx.ui.theme.LocalMpvRxDesignTokens
+import app.gyrolet.mpvrx.utils.device.DevicePerformance
 import org.koin.compose.koinInject
 
 @Composable
 internal fun rememberBrowserBottomBarBackdrop(): LiquidGlassBackdrop? {
   val preferences = koinInject<AppearancePreferences>()
   val enabled by preferences.liquidGlassEnabled.collectAsState()
-  return rememberLiquidGlassBackdrop().takeIf { enabled }
+  val designMode by preferences.designMode.collectAsState()
+  val glassModeCanBlurNavigation =
+    designMode == AppDesignMode.Glass &&
+      !DevicePerformance.isLowEnd &&
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+  return rememberLiquidGlassBackdrop().takeIf { enabled || glassModeCanBlurNavigation }
 }
 
 /** For a Scaffold bottom bar: its measured height reserves the action and overlay space together. */
@@ -326,9 +339,8 @@ fun BrowserBottomBar(
               bottom = NavigationBarState.floatingBarSpacing,
             ),
       ) {
-        LiquidGlassEditingBarSurface(
-          backdrop = backdrop,
-        ) {
+        val designTokens = LocalMpvRxDesignTokens.current
+        val barContent: @Composable BoxScope.() -> Unit = {
           Row(
             modifier =
               Modifier
@@ -438,6 +450,50 @@ fun BrowserBottomBar(
               tint = MaterialTheme.colorScheme.error,
             )
           }
+        }
+        when {
+          designTokens.glass -> {
+            Box(
+              modifier =
+                Modifier
+                  .background(
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+                      alpha = designTokens.glassSurfaceAlpha.coerceIn(0f, 1f),
+                    ),
+                    CircleShape,
+                  ).border(
+                    0.75.dp,
+                    Brush.horizontalGradient(
+                      listOf(
+                        (designTokens.accentStart ?: MaterialTheme.colorScheme.primary)
+                          .copy(alpha = designTokens.glassBorderAlpha.coerceIn(0f, 1f)),
+                        (designTokens.accentEnd ?: MaterialTheme.colorScheme.secondary)
+                          .copy(alpha = designTokens.glassBorderAlpha.coerceIn(0f, 1f)),
+                      ),
+                    ),
+                    CircleShape,
+                  ),
+              content = barContent,
+            )
+          }
+          designTokens.accentStart != null || designTokens.accentEnd != null -> {
+            Box(
+              modifier =
+                Modifier.border(
+                  0.75.dp,
+                  Brush.horizontalGradient(
+                    listOf(
+                      (designTokens.accentStart ?: MaterialTheme.colorScheme.primary).copy(alpha = 0.32f),
+                      (designTokens.accentEnd ?: MaterialTheme.colorScheme.secondary).copy(alpha = 0.32f),
+                    ),
+                  ),
+                  CircleShape,
+                ),
+            ) {
+              LiquidGlassEditingBarSurface(backdrop = backdrop, content = barContent)
+            }
+          }
+          else -> LiquidGlassEditingBarSurface(backdrop = backdrop, content = barContent)
         }
       }
     }

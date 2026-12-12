@@ -285,6 +285,7 @@ fun MpvrxTheme(
 ) {
   val preferences = koinInject<AppearancePreferences>()
   val darkMode by preferences.darkMode.collectAsState()
+  val designMode by preferences.designMode.collectAsState()
   val amoledMode by preferences.amoledMode.collectAsState()
   val appTheme by preferences.appTheme.collectAsState()
   val customTheme by preferences.customTheme.collectAsState()
@@ -340,37 +341,43 @@ fun MpvrxTheme(
   val emphasizedTypography = remember(typography) { emphasizedTypography(typography) }
 
   val useDarkTheme =
-    when (darkMode) {
+    designMode.forceDarkTheme ?: when (darkMode) {
       DarkMode.Dark -> true
       DarkMode.Light -> false
       DarkMode.System -> darkTheme
     }
+  val effectiveAmoledMode =
+    designMode.forceAmoledSurfaces || (designMode == AppDesignMode.Original && amoledMode)
+  val selectedAppTheme = designMode.palette ?: appTheme
   val customThemeDefinition =
-    CustomThemeDefinition
-      .parseCollection(customTheme)
-      .firstOrNull { it.name == selectedCustomThemeName }
-      ?: CustomThemeDefinition.parse(customTheme).takeIf { selectedCustomThemeName.isBlank() }
+    if (designMode == AppDesignMode.Original) {
+      CustomThemeDefinition
+        .parseCollection(customTheme)
+        .firstOrNull { it.name == selectedCustomThemeName }
+        ?: CustomThemeDefinition.parse(customTheme).takeIf { selectedCustomThemeName.isBlank() }
+    } else {
+      null
+    }
 
   val darkColorScheme =
-    resolveAppColorScheme(
+    resolveDesignColorScheme(
       context = context,
-      appTheme = appTheme,
+      designMode = designMode,
+      appTheme = selectedAppTheme,
       customTheme = customThemeDefinition,
       useDarkTheme = true,
-      amoledMode = amoledMode,
+      amoledMode = effectiveAmoledMode,
     )
   val colorScheme =
-    if (useDarkTheme) {
-      darkColorScheme
-    } else {
-      resolveAppColorScheme(
-        context = context,
-        appTheme = appTheme,
-        customTheme = customThemeDefinition,
-        useDarkTheme = false,
-        amoledMode = amoledMode,
-      )
-    }
+    resolveDesignColorScheme(
+      context = context,
+      designMode = designMode,
+      appTheme = selectedAppTheme,
+      customTheme = customThemeDefinition,
+      useDarkTheme = useDarkTheme,
+      amoledMode = effectiveAmoledMode,
+    )
+  val designTokens = remember(designMode) { MpvRxDesignTokens.forMode(designMode) }
 
   // Provide theme transition state first, OUTSIDE MaterialExpressiveTheme
   CompositionLocalProvider(
@@ -380,6 +387,7 @@ fun MpvrxTheme(
     LocalAppFontFamily provides resolvedFontFamily,
     LocalEmphasizedTypography provides emphasizedTypography,
     LocalDarkAppColorScheme provides darkColorScheme,
+    LocalMpvRxDesignTokens provides designTokens,
   ) {
     ThemeTransitionContent {
       MaterialExpressiveTheme(
@@ -439,6 +447,25 @@ internal fun resolveAppColorScheme(
     useDarkTheme && amoledMode -> appTheme.getAmoledColorScheme()
     useDarkTheme -> appTheme.getDarkColorScheme()
     else -> appTheme.getLightColorScheme()
+  }
+
+private fun resolveDesignColorScheme(
+  context: Context,
+  designMode: AppDesignMode,
+  appTheme: AppTheme,
+  customTheme: CustomThemeDefinition?,
+  useDarkTheme: Boolean,
+  amoledMode: Boolean,
+): ColorScheme =
+  if (designMode == AppDesignMode.Original) {
+    resolveAppColorScheme(context, appTheme, customTheme, useDarkTheme, amoledMode)
+  } else {
+    val palette = designMode.palette ?: appTheme
+    when {
+      designMode.forceAmoledSurfaces -> palette.getAmoledColorScheme()
+      useDarkTheme -> palette.getDarkColorScheme()
+      else -> palette.getLightColorScheme()
+    }
   }
 
 /** Keeps wallpaper-derived accents while replacing near-white full-screen surfaces. */

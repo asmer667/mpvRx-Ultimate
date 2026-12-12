@@ -257,6 +257,16 @@ fun M3UVideoCard(
   val location = sourceSubtitle?.takeIf(String::isNotBlank) ?: playlistSourceLocation(url)
 
   val thumbnailWidth = listThumbnailWidth
+  val videoAspectRatio =
+    video?.takeIf { !it.isAudio && it.width > 0 && it.height > 0 }?.let {
+      it.width.toFloat() / it.height.toFloat()
+    }
+  val thumbnailAspectRatio =
+    when {
+      video?.isAudio == true -> 1f
+      logoUrl.isNullOrBlank() -> videoAspectRatio ?: 16f / 9f
+      else -> 16f / 9f
+    }
   val cardShape = rememberMediaSelectionShape(isSelected, isGridMode, selectionNeighbors)
   val selectionColor = animatedSelectionColor(isSelected)
 
@@ -293,9 +303,15 @@ fun M3UVideoCard(
             modifier =
               Modifier
                 .then(if (isGridMode) Modifier.fillMaxWidth() else Modifier.width(thumbnailWidth))
-                .aspectRatio(if (video?.isAudio == true) 1f else 16f / 9f)
+                .aspectRatio(thumbnailAspectRatio)
                 .onSizeChanged { thumbnailSize = it }
-                .clip(RoundedCornerShape(12.dp))
+                .then(
+                  if (logoUrl.isNullOrBlank() && video?.isAudio != true) {
+                    Modifier
+                  } else {
+                    Modifier.clip(RoundedCornerShape(12.dp))
+                  },
+                )
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .mediaCardClickable(
                   onClick = onThumbClick,
@@ -309,7 +325,7 @@ fun M3UVideoCard(
                 bitmap = currentImageBitmap,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
               )
             } else if (!logoUrl.isNullOrBlank()) {
               RemoteImage(

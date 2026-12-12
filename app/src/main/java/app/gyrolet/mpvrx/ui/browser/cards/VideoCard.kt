@@ -12,6 +12,7 @@ package app.gyrolet.mpvrx.ui.browser.cards
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -95,6 +97,14 @@ data class VideoCardUiConfig(
   val swipeLeft: VideoSwipeAction = VideoSwipeAction.AddToPlaylist,
   val swipeRight: VideoSwipeAction = VideoSwipeAction.ToggleWatched,
   val thumbnailGenerator: ThumbnailGenerator = ThumbnailGenerator.Auto,
+  val designIndex: Int = 0,
+  val capsuleDesignIndex: Int = 0,
+  val capsulePaletteIndex: Int = 0,
+  val capsuleOpacity: Float = 0.92f,
+  val showWatchEye: Boolean = true,
+  val watchEyeDesignIndex: Int = 0,
+  val watchEyeOpacity: Float = 1f,
+  val cardOpacity: Float = 1f,
 )
 
 /** Hoist this once per screen and pass the result to every card rather than collecting per item. */
@@ -104,6 +114,14 @@ fun rememberVideoCardUiConfig(): VideoCardUiConfig {
   val browserPreferences = koinInject<BrowserPreferences>()
 
   val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
+  val designIndex by appearancePreferences.videoCardDesign.collectAsState()
+  val capsuleDesignIndex by appearancePreferences.capsuleDesign.collectAsState()
+  val capsulePaletteIndex by appearancePreferences.capsulePalette.collectAsState()
+  val capsuleOpacity by appearancePreferences.capsuleOpacity.collectAsState()
+  val showWatchEye by appearancePreferences.showWatchEyeStatus.collectAsState()
+  val watchEyeDesignIndex by appearancePreferences.watchEyeDesign.collectAsState()
+  val watchEyeOpacity by appearancePreferences.watchEyeOpacity.collectAsState()
+  val cardOpacity by appearancePreferences.videoCardOpacity.collectAsState()
   val showVideoThumbnails by browserPreferences.showVideoThumbnails.collectAsState()
   val showSizeChipPref by browserPreferences.showSizeChip.collectAsState()
   val showResolutionChipPref by browserPreferences.showResolutionChip.collectAsState()
@@ -139,6 +157,14 @@ fun rememberVideoCardUiConfig(): VideoCardUiConfig {
     thumbnailGenerator,
     swipeLeft,
     swipeRight,
+    designIndex,
+    capsuleDesignIndex,
+    capsulePaletteIndex,
+    capsuleOpacity,
+    showWatchEye,
+    watchEyeDesignIndex,
+    watchEyeOpacity,
+    cardOpacity,
   ) {
     VideoCardUiConfig(
       unlimitedNameLines = unlimitedNameLines,
@@ -158,6 +184,14 @@ fun rememberVideoCardUiConfig(): VideoCardUiConfig {
       thumbnailGenerator = thumbnailGenerator,
       swipeLeft = swipeLeft,
       swipeRight = swipeRight,
+      designIndex = designIndex,
+      capsuleDesignIndex = capsuleDesignIndex,
+      capsulePaletteIndex = capsulePaletteIndex,
+      capsuleOpacity = capsuleOpacity,
+      showWatchEye = showWatchEye,
+      watchEyeDesignIndex = watchEyeDesignIndex,
+      watchEyeOpacity = watchEyeOpacity,
+      cardOpacity = cardOpacity,
     )
   }
 }
@@ -207,6 +241,47 @@ private fun VideoTopStartBadges(
 }
 
 @Composable
+private fun WatchEyeIndicator(
+  status: WatchEyeStatus,
+  designId: Int,
+  opacity: Float,
+  modifier: Modifier = Modifier,
+) {
+  val statusColor =
+    when (status) {
+      WatchEyeStatus.LastPlayed -> Color(0xFF2EAD66)
+      WatchEyeStatus.InProgress -> Color(0xFFFFC107)
+      WatchEyeStatus.PreviouslyRecorded -> Color(0xFFE53935)
+      WatchEyeStatus.Completed -> Color(0xFF9E9E9E)
+    }
+  val description =
+    stringResource(
+      when (status) {
+        WatchEyeStatus.LastPlayed -> R.string.watch_eye_last_played
+        WatchEyeStatus.InProgress -> R.string.watch_eye_in_progress
+        WatchEyeStatus.PreviouslyRecorded -> R.string.watch_eye_previous_record
+        WatchEyeStatus.Completed -> R.string.watch_eye_completed
+      },
+    )
+  val shape = AppearanceDesignLibrary.shape(designId)
+  val iconSize = (12 + designId.coerceIn(0, AppearanceDesignLibrary.DESIGN_COUNT - 1) % 5 * 2).dp
+  Surface(
+    modifier = modifier,
+    shape = shape,
+    color = statusColor.copy(alpha = 0.2f * opacity.coerceIn(0f, 1f)),
+    contentColor = statusColor.copy(alpha = opacity.coerceIn(0f, 1f)),
+    shadowElevation = if (designId % 3 == 2) 2.dp else 0.dp,
+  ) {
+    Icon(
+      imageVector = if (status == WatchEyeStatus.Completed) Icons.RoundedFilled.Check else Icons.RoundedFilled.Visibility,
+      contentDescription = description,
+      modifier = Modifier.padding(3.dp).size(iconSize),
+      tint = statusColor.copy(alpha = opacity.coerceIn(0f, 1f)),
+    )
+  }
+}
+
+@Composable
 fun VideoCard(
   video: Video,
   onClick: () -> Unit,
@@ -217,6 +292,10 @@ fun VideoCard(
   progressPercentage: Float? = null,
   isOldAndUnplayed: Boolean = false,
   isWatched: Boolean = false,
+  hasPlaybackRecord: Boolean = false,
+  playbackPositionSeconds: Long? = null,
+  lastPlayedAtMillis: Long? = null,
+  currentTimeMillis: Long = System.currentTimeMillis(),
   isPinned: Boolean = false,
   onThumbClick: () -> Unit = {},
   isGridMode: Boolean = false,
@@ -242,8 +321,21 @@ fun VideoCard(
   // Screens hoist this once and pass it down; collecting per card would register a dozen
   // preference observers for every visible item in a grid.
   val thumbnailCacheRevision by koinInject<ThumbnailRepository>().cacheRevision.collectAsState()
+  val context = LocalContext.current
   val resolvedUiConfig = uiConfig ?: rememberVideoCardUiConfig()
+  val cardDesign = MediaCardDesigns.getVideo(resolvedUiConfig.designIndex)
+  val designColors = MediaCardDesigns.colors(cardDesign)
+  val capsuleDesignIndex = resolvedUiConfig.capsuleDesignIndex
+  val capsulePaletteIndex = resolvedUiConfig.capsulePaletteIndex
+  val capsuleOpacity = resolvedUiConfig.capsuleOpacity
+  val cardOpacity = resolvedUiConfig.cardOpacity
   val maxLines = if (resolvedUiConfig.unlimitedNameLines) Int.MAX_VALUE else 2
+  val videoAspect =
+    if (video.width > 0 && video.height > 0) {
+      video.width.toFloat() / video.height.toFloat()
+    } else {
+      16f / 9f
+    }
 
   val showThumbnails = resolvedUiConfig.showThumbnails
   val thumbnailGenerator = resolvedUiConfig.thumbnailGenerator
@@ -253,6 +345,17 @@ fun VideoCard(
   val showDateChip = resolvedUiConfig.showDateChip
   val showUnplayedOldVideoLabel = resolvedUiConfig.showUnplayedOldVideoLabel
   val showDurationField = resolvedUiConfig.showDurationField
+  val watchEyeStatus =
+    if (resolvedUiConfig.showWatchEye) {
+      deriveWatchEyeStatus(
+        isLastPlayed = isRecentlyPlayed,
+        hasPlaybackRecord = hasPlaybackRecord,
+        isCompleted = isWatched,
+        progress = progressPercentage,
+      )
+    } else {
+      null
+    }
   val showSizeChip = overrideShowSizeChip ?: resolvedUiConfig.showSizeChip
   val showResolutionChip = overrideShowResolutionChip ?: resolvedUiConfig.showResolutionChip
   val hasDuration = showDurationField && video.durationFormatted.isNotBlank() && video.durationFormatted != "--"
@@ -301,6 +404,8 @@ fun VideoCard(
       .filter(String::isNotBlank)
       .ifEmpty { listOf("TEXT") }
   val hasDateMetadataChip = showDateChip && video.dateModified > 0
+  val hasPlaybackPositionChip = !video.isAudio && !isWatched && (playbackPositionSeconds ?: 0L) > 0L
+  val hasPlayedAtChip = !video.isAudio && lastPlayedAtMillis != null
   val hasResolutionMetadataChip = !isGridMode && showResolutionChip && hasResolution
   val hasFramerateMetadataChip =
     !isGridMode && showFramerateInResolution && hasFps && !(showResolutionChip && hasResolution)
@@ -311,7 +416,9 @@ fun VideoCard(
       hasSizeChip ||
       hasResolutionMetadataChip ||
       hasFramerateMetadataChip ||
-      hasDateMetadataChip
+      hasDateMetadataChip ||
+      hasPlaybackPositionChip ||
+      hasPlayedAtChip
   val displayName =
     if (resolvedUiConfig.showExtensionField) {
       video.displayName
@@ -392,7 +499,9 @@ fun VideoCard(
           Modifier
             .matchParentSize()
             .clip(cardShape)
-            .background(selectionContainerColor),
+            .background(designColors.surface.copy(alpha = designColors.surface.alpha * cardOpacity.coerceIn(0f, 1f)))
+            .background(selectionContainerColor)
+            .border(designColors.outlineWidth, designColors.outline, cardShape),
       )
 
       if (isGridMode) {
@@ -408,15 +517,19 @@ fun VideoCard(
           verticalArrangement = if (sourceLabel != null) Arrangement.spacedBy(6.dp) else Arrangement.Top,
         ) {
           val thumbnailRepository = koinInject<ThumbnailRepository>()
-          val aspect = if (video.isAudio) 1f else 16f / 10f
+          val aspect = if (video.isAudio) 1f else videoAspect
           // Screens that know their grid-cell dimensions pass them here. This is
           // essential for a one-column grid, whose full-width artwork used to be
           // rendered from a fixed 160 dp thumbnail.
           val defaultThumbWidthPx = with(LocalDensity.current) { 160.dp.roundToPx() }
           val resolvedThumbWidthPx = thumbnailWidthPx?.takeIf { it > 0 } ?: defaultThumbWidthPx
           val resolvedThumbHeightPx =
-            thumbnailHeightPx?.takeIf { it > 0 }
-              ?: (resolvedThumbWidthPx / aspect).roundToInt()
+            if (video.isAudio) {
+              thumbnailHeightPx?.takeIf { it > 0 }
+                ?: (resolvedThumbWidthPx / aspect).roundToInt()
+            } else {
+              (resolvedThumbWidthPx / aspect).roundToInt().coerceAtLeast(1)
+            }
 
           val thumbnailRequestKey =
             remember(
@@ -477,7 +590,7 @@ fun VideoCard(
               Modifier
                 .fillMaxWidth()
                 .aspectRatio(aspect)
-                .clip(AppShapeScale.medium)
+                .then(if (video.isAudio) Modifier.clip(designColors.mediaShape) else Modifier)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .mediaCardClickable(
                   onClick = onThumbClick,
@@ -494,7 +607,9 @@ fun VideoCard(
                   url = video.artworkUrl,
                   contentDescription = stringResource(R.string.ui_thumbnail),
                   modifier = Modifier.matchParentSize(),
-                  contentScale = ContentScale.Crop,
+                  contentScale = if (video.isAudio) ContentScale.Crop else ContentScale.Fit,
+                  maxDimensionPx = maxOf(resolvedThumbWidthPx, resolvedThumbHeightPx),
+                  crossfade = true,
                   colorFilter = thumbnailColorFilter,
                 )
               } else {
@@ -509,7 +624,7 @@ fun VideoCard(
                         .matchParentSize()
                         .then(if (showingSoftPreview) Modifier.blur(2.dp) else Modifier)
                         .thumbnailReveal(thumbnailReveal),
-                    contentScale = ContentScale.Crop,
+                    contentScale = if (video.isAudio) ContentScale.Crop else ContentScale.Fit,
                     colorFilter = thumbnailColorFilter,
                   )
                 } ?: run {
@@ -546,19 +661,18 @@ fun VideoCard(
 
             if (
               !showSelectionBadge &&
-              (isWatched || (showCodecSupportIndicator && !video.isAudio && video.videoCodec.isNotBlank()))
+              (watchEyeStatus != null || (showCodecSupportIndicator && !video.isAudio && video.videoCodec.isNotBlank()))
             ) {
               Row(
                 modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
               ) {
-                if (isWatched) {
-                  Icon(
-                    imageVector = Icons.RoundedFilled.Check,
-                    contentDescription = stringResource(R.string.video_label_watched),
-                    modifier = Modifier.size(24.dp),
-                    tint = Color.White,
+                if (watchEyeStatus != null) {
+                  WatchEyeIndicator(
+                    status = watchEyeStatus,
+                    designId = resolvedUiConfig.watchEyeDesignIndex,
+                    opacity = resolvedUiConfig.watchEyeOpacity,
                   )
                 }
                 if (showCodecSupportIndicator && !video.isAudio && video.videoCodec.isNotBlank()) {
@@ -681,59 +795,35 @@ fun VideoCard(
                 SubtitleMetadataChips(subtitleCodecs)
               }
               if (hasSizeChip) {
-                Text(
-                  video.sizeFormatted,
-                  style = MaterialTheme.typography.labelSmall,
-                  modifier =
-                    Modifier
-                      .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
-                      ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
-                )
+                MetadataCapsule(video.sizeFormatted, capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
               }
 
               if (!isGridMode && showResolutionChip && !video.isAudio) {
                 if (hasResolution) {
-                  Text(
-                    resolutionText,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier =
-                      Modifier
-                        .background(
-                          MaterialTheme.colorScheme.surfaceContainerHigh,
-                          AppShapeScale.small,
-                        ).padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                  )
+                  MetadataCapsule(resolutionText, capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
                 }
               }
               if (!video.isAudio && showFramerateInResolution && hasFps && !(showResolutionChip && hasResolution)) {
-                Text(
-                  "$fpsOnly FPS",
-                  style = MaterialTheme.typography.labelSmall,
-                  modifier =
-                    Modifier
-                      .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
-                      ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
-                )
+                MetadataCapsule("$fpsOnly FPS", capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
               }
 
               if (hasDateMetadataChip) {
-                Text(
-                  formatVideoCardDate(video.dateModified),
-                  style = MaterialTheme.typography.labelSmall,
-                  modifier =
-                    Modifier
-                      .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
-                      ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
+                MetadataCapsule(formatVideoCardDate(video.dateModified), capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
+              }
+              if (hasPlaybackPositionChip) {
+                MetadataCapsule(
+                  stringResource(R.string.video_watch_stopped_at, formatWatchPosition(playbackPositionSeconds!!)),
+                  capsuleDesignIndex,
+                  capsulePaletteIndex,
+                  capsuleOpacity,
+                )
+              }
+              lastPlayedAtMillis?.takeIf { hasPlayedAtChip }?.let { timestamp ->
+                MetadataCapsule(
+                  stringResource(R.string.video_watch_played_at, formatWatchClock(context, timestamp), formatWatchAge(timestamp, currentTimeMillis)),
+                  capsuleDesignIndex,
+                  capsulePaletteIndex,
+                  capsuleOpacity,
                 )
               }
             }
@@ -748,8 +838,8 @@ fun VideoCard(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           val thumbnailRepository = koinInject<ThumbnailRepository>()
-          // Audio artwork is square; video thumbnails retain their 16:9 presentation.
-          val aspect = if (video.isAudio) 1f else 16f / 9f
+          // Audio artwork is square; video thumbnails use the file's aspect ratio when available.
+          val aspect = if (video.isAudio) 1f else videoAspect
           // Respect a caller-supplied size (e.g. the configurable Music cover-art size) instead of
           // always hardcoding 128dp, otherwise controls like the Cover Art Size slider have no effect
           // on this list layout.
@@ -757,7 +847,12 @@ fun VideoCard(
             thumbnailWidthPx?.takeIf { it > 0 }
               ?: with(LocalDensity.current) { (if (video.isAudio) 56.dp else 128.dp).roundToPx() }
           val thumbWidthDp = with(LocalDensity.current) { thumbWidthPx.toDp() }
-          val thumbHeightPx = thumbnailHeightPx?.takeIf { it > 0 } ?: (thumbWidthPx / aspect).roundToInt()
+          val thumbHeightPx =
+            if (video.isAudio) {
+              thumbnailHeightPx?.takeIf { it > 0 } ?: (thumbWidthPx / aspect).roundToInt()
+            } else {
+              (thumbWidthPx / aspect).roundToInt().coerceAtLeast(1)
+            }
 
           // Load thumbnail with optimized state management
           // Key includes video identity to prevent reloading same thumbnail
@@ -819,7 +914,7 @@ fun VideoCard(
               Modifier
                 .width(thumbWidthDp)
                 .aspectRatio(aspect)
-                .clip(AppShapeScale.medium)
+                .then(if (video.isAudio) Modifier.clip(designColors.mediaShape) else Modifier)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .mediaCardClickable(
                   onClick = onThumbClick,
@@ -836,7 +931,9 @@ fun VideoCard(
                   url = video.artworkUrl,
                   contentDescription = stringResource(R.string.ui_thumbnail),
                   modifier = Modifier.matchParentSize(),
-                  contentScale = ContentScale.Crop,
+                  contentScale = if (video.isAudio) ContentScale.Crop else ContentScale.Fit,
+                  maxDimensionPx = maxOf(thumbWidthPx, thumbHeightPx),
+                  crossfade = true,
                   colorFilter = thumbnailColorFilter,
                 )
               } else {
@@ -851,7 +948,7 @@ fun VideoCard(
                         .matchParentSize()
                         .then(if (showingSoftPreview) Modifier.blur(2.dp) else Modifier)
                         .thumbnailReveal(listThumbnailReveal),
-                    contentScale = ContentScale.Crop,
+                    contentScale = if (video.isAudio) ContentScale.Crop else ContentScale.Fit,
                     colorFilter = thumbnailColorFilter,
                   )
                 } ?: run {
@@ -886,12 +983,12 @@ fun VideoCard(
 
             SelectionIndicator(isSelected, Modifier.align(Alignment.TopEnd).padding(6.dp))
 
-            if (isWatched && !showSelectionBadge) {
-              Icon(
-                imageVector = Icons.RoundedFilled.Check,
-                contentDescription = stringResource(R.string.video_label_watched),
-                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp),
-                tint = Color.White,
+            if (watchEyeStatus != null && !showSelectionBadge) {
+              WatchEyeIndicator(
+                status = watchEyeStatus,
+                designId = resolvedUiConfig.watchEyeDesignIndex,
+                opacity = resolvedUiConfig.watchEyeOpacity,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
               )
             }
 
@@ -1001,60 +1098,36 @@ fun VideoCard(
                   SubtitleMetadataChips(subtitleCodecs)
                 }
                 if (hasSizeChip) {
-                  Text(
-                    video.sizeFormatted,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier =
-                      Modifier
-                        .background(
-                          MaterialTheme.colorScheme.surfaceContainerHigh,
-                          AppShapeScale.small,
-                        ).padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                  )
+                  MetadataCapsule(video.sizeFormatted, capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
                 }
                 // Resolution and Framerate logic (List view)
                 if (showResolutionChip && !video.isAudio) {
                   if (hasResolution) {
-                    Text(
-                      resolutionText,
-                      style = MaterialTheme.typography.labelSmall,
-                      modifier =
-                        Modifier
-                          .background(
-                            MaterialTheme.colorScheme.surfaceContainerHigh,
-                            AppShapeScale.small,
-                          ).padding(horizontal = 8.dp, vertical = 4.dp),
-                      color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    MetadataCapsule(resolutionText, capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
                   }
                 }
                 if (!video.isAudio && showFramerateInResolution && hasFps && !(showResolutionChip && hasResolution)) {
                   // Resolution is hidden, but framerate is enabled -> show only framerate
-                  Text(
-                    "$fpsOnly FPS",
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier =
-                      Modifier
-                        .background(
-                          MaterialTheme.colorScheme.surfaceContainerHigh,
-                          AppShapeScale.small,
-                        ).padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                  )
+                  MetadataCapsule("$fpsOnly FPS", capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
                 }
 
                 if (hasDateMetadataChip) {
-                  Text(
-                    formatVideoCardDate(video.dateModified),
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier =
-                      Modifier
-                        .background(
-                          MaterialTheme.colorScheme.surfaceContainerHigh,
-                          AppShapeScale.small,
-                        ).padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
+                  MetadataCapsule(formatVideoCardDate(video.dateModified), capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
+                }
+                if (hasPlaybackPositionChip) {
+                  MetadataCapsule(
+                    stringResource(R.string.video_watch_stopped_at, formatWatchPosition(playbackPositionSeconds!!)),
+                    capsuleDesignIndex,
+                    capsulePaletteIndex,
+                    capsuleOpacity,
+                  )
+                }
+                lastPlayedAtMillis?.takeIf { hasPlayedAtChip }?.let { timestamp ->
+                  MetadataCapsule(
+                    stringResource(R.string.video_watch_played_at, formatWatchClock(context, timestamp), formatWatchAge(timestamp, currentTimeMillis)),
+                    capsuleDesignIndex,
+                    capsulePaletteIndex,
+                    capsuleOpacity,
                   )
                 }
               }
@@ -1137,3 +1210,26 @@ private val CARD_DATE_FORMATTER: java.time.format.DateTimeFormatter =
 
 internal fun formatVideoCardDate(timestampSeconds: Long): String =
   CARD_DATE_FORMATTER.format(java.time.Instant.ofEpochSecond(timestampSeconds))
+
+private fun formatWatchPosition(seconds: Long): String {
+  val hours = seconds / 3600
+  val minutes = (seconds % 3600) / 60
+  val remainingSeconds = seconds % 60
+  return if (hours > 0) {
+    String.format(java.util.Locale.US, "%02d:%02d:%02d", hours, minutes, remainingSeconds)
+  } else {
+    String.format(java.util.Locale.US, "%02d:%02d", minutes, remainingSeconds)
+  }
+}
+
+private fun formatWatchClock(
+  context: android.content.Context,
+  timestamp: Long,
+): String = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(timestamp))
+
+private fun formatWatchAge(timestamp: Long, nowMillis: Long): String =
+  android.text.format.DateUtils.getRelativeTimeSpanString(
+    timestamp,
+    nowMillis,
+    android.text.format.DateUtils.MINUTE_IN_MILLIS,
+  ).toString()

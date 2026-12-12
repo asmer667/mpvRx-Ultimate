@@ -10,6 +10,7 @@
 package app.gyrolet.mpvrx.ui.browser.cards
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -70,6 +72,7 @@ import app.gyrolet.mpvrx.ui.player.controls.components.tvContextMenu
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.theme.AppShapeScale
 import app.gyrolet.mpvrx.ui.theme.ConnectedLayout
+import app.gyrolet.mpvrx.ui.theme.LocalMpvRxDesignTokens
 import app.gyrolet.mpvrx.ui.theme.onWallpaper
 import app.gyrolet.mpvrx.ui.theme.rememberConnectedShape
 import app.gyrolet.mpvrx.ui.tv.tvFocusMemory
@@ -92,6 +95,17 @@ data class FolderCardUiConfig(
   val swipeLeft: VideoSwipeAction = VideoSwipeAction.AddToPlaylist,
   val swipeRight: VideoSwipeAction = VideoSwipeAction.ToggleWatched,
   val thumbnailGenerator: ThumbnailGenerator = ThumbnailGenerator.Auto,
+  val designIndex: Int = 0,
+  val folderIconDesignIndex: Int = -1,
+  val capsuleDesignIndex: Int = 0,
+  val capsulePaletteIndex: Int = 0,
+  val capsuleOpacity: Float = 0.92f,
+  val folderIconContainerDesignIndex: Int = 0,
+  val folderIconContainerOpacity: Float = 0.22f,
+  val cardOpacity: Float = 1f,
+  val showWatchEyeStatus: Boolean = true,
+  val watchEyeDesignIndex: Int = 0,
+  val watchEyeOpacity: Float = 1f,
 )
 
 /** Hoist this once per screen and pass the result to every card rather than collecting per item. */
@@ -102,6 +116,17 @@ fun rememberFolderCardUiConfig(viewPreferences: BrowserPageViewPreferences? = nu
 
   val unlimitedNameLines by (viewPreferences?.unlimitedNameLines ?: appearancePreferences.unlimitedNameLines)
     .collectAsState()
+  val designIndex by appearancePreferences.folderCardDesign.collectAsState()
+  val folderIconDesignIndex by appearancePreferences.folderIconDesign.collectAsState()
+  val folderIconContainerDesignIndex by appearancePreferences.folderIconContainerDesign.collectAsState()
+  val folderIconContainerOpacity by appearancePreferences.folderIconContainerOpacity.collectAsState()
+  val cardOpacity by appearancePreferences.folderCardOpacity.collectAsState()
+  val capsuleDesignIndex by appearancePreferences.capsuleDesign.collectAsState()
+  val capsulePaletteIndex by appearancePreferences.capsulePalette.collectAsState()
+  val capsuleOpacity by appearancePreferences.capsuleOpacity.collectAsState()
+  val showWatchEyeStatus by appearancePreferences.showWatchEyeStatus.collectAsState()
+  val watchEyeDesignIndex by appearancePreferences.watchEyeDesign.collectAsState()
+  val watchEyeOpacity by appearancePreferences.watchEyeOpacity.collectAsState()
   val showTotalVideosChip by (viewPreferences?.showItemCount ?: browserPreferences.showTotalVideosChip).collectAsState()
   val showTotalDurationChip by browserPreferences.showTotalDurationChip.collectAsState()
   val showTotalSizeChip by browserPreferences.showTotalSizeChip.collectAsState()
@@ -128,6 +153,17 @@ fun rememberFolderCardUiConfig(viewPreferences: BrowserPageViewPreferences? = nu
     includeAudio,
     swipeLeft,
     swipeRight,
+    designIndex,
+    folderIconDesignIndex,
+    folderIconContainerDesignIndex,
+    folderIconContainerOpacity,
+    cardOpacity,
+    capsuleDesignIndex,
+    capsulePaletteIndex,
+    capsuleOpacity,
+    showWatchEyeStatus,
+    watchEyeDesignIndex,
+    watchEyeOpacity,
   ) {
     FolderCardUiConfig(
       unlimitedNameLines = unlimitedNameLines,
@@ -142,6 +178,17 @@ fun rememberFolderCardUiConfig(viewPreferences: BrowserPageViewPreferences? = nu
       includeAudio = includeAudio,
       swipeLeft = swipeLeft,
       swipeRight = swipeRight,
+      designIndex = designIndex,
+      folderIconDesignIndex = folderIconDesignIndex,
+      folderIconContainerDesignIndex = folderIconContainerDesignIndex,
+      folderIconContainerOpacity = folderIconContainerOpacity,
+      cardOpacity = cardOpacity,
+      capsuleDesignIndex = capsuleDesignIndex,
+      capsulePaletteIndex = capsulePaletteIndex,
+      capsuleOpacity = capsuleOpacity,
+      showWatchEyeStatus = showWatchEyeStatus,
+      watchEyeDesignIndex = watchEyeDesignIndex,
+      watchEyeOpacity = watchEyeOpacity,
     )
   }
 }
@@ -158,11 +205,13 @@ fun FolderCard(
   showDateModified: Boolean = false,
   customIcon: AppIcon? = null,
   newVideoCount: Int = 0,
+  watchSummary: FolderWatchSummary? = null,
   customChipContent: @Composable (() -> Unit)? = null,
   isGridMode: Boolean = false,
   gridRowMinHeight: Dp = 0.dp,
   onGridContentHeightChanged: ((Int) -> Unit)? = null,
   isPinned: Boolean = false,
+  currentTimeMillis: Long = System.currentTimeMillis(),
   onPinClick: (() -> Unit)? = null,
   thumbnail: ImageBitmap? = null,
   isDualPane: Boolean = false,
@@ -177,12 +226,23 @@ fun FolderCard(
   selectionNeighbors: MediaSelectionNeighbors = MediaSelectionNeighbors(),
 ) {
   val resolvedUiConfig = uiConfig ?: rememberFolderCardUiConfig(viewPreferences)
+  val cardDesign = MediaCardDesigns.get(resolvedUiConfig.designIndex)
+  val designColors = MediaCardDesigns.colors(cardDesign)
+  val designTokens = LocalMpvRxDesignTokens.current
+  val folderPlaceholderTint =
+    (if (designTokens.glass) designTokens.glow ?: designColors.accent else designColors.accent).copy(alpha = 0.5f)
   val unlimitedNameLines = resolvedUiConfig.unlimitedNameLines
   val showTotalVideosChip = resolvedUiConfig.showTotalVideosChip
   val showTotalDurationChip = resolvedUiConfig.showTotalDurationChip
   val showTotalSizeChip = resolvedUiConfig.showTotalSizeChip
   val showDateChip = resolvedUiConfig.showDateChip
   val showFolderPath = resolvedUiConfig.showFolderPath
+  val folderIconContainerDesignIndex = resolvedUiConfig.folderIconContainerDesignIndex
+  val folderIconContainerOpacity = resolvedUiConfig.folderIconContainerOpacity
+  val cardOpacity = resolvedUiConfig.cardOpacity
+  val capsuleDesignIndex = resolvedUiConfig.capsuleDesignIndex
+  val capsulePaletteIndex = resolvedUiConfig.capsulePaletteIndex
+  val capsuleOpacity = resolvedUiConfig.capsuleOpacity
   val centerGridTitles = resolvedUiConfig.centerGridTitles
   val showFolderThumbnails = resolvedUiConfig.showFolderThumbnails
   val thumbnailGenerator = resolvedUiConfig.thumbnailGenerator
@@ -348,7 +408,9 @@ fun FolderCard(
           Modifier
             .matchParentSize()
             .clip(cardShape)
-            .background(selectionContainerColor),
+            .background(designColors.surface.copy(alpha = designColors.surface.alpha * cardOpacity.coerceIn(0f, 1f)))
+            .background(selectionContainerColor)
+            .border(designColors.outlineWidth, designColors.outline, cardShape),
       )
 
       if (isGridMode) {
@@ -370,6 +432,7 @@ fun FolderCard(
               Modifier
                 .fillMaxWidth()
                 .aspectRatio(aspect)
+                .clip(designColors.mediaShape)
                 .onSizeChanged { thumbnailSize = it }
                 .tvFocusHighlight(AppShapeScale.medium, focusedScale = 1.03f)
                 .mediaCardClickable(
@@ -395,13 +458,13 @@ fun FolderCard(
             if (showMosaic) {
               FolderPreviewMosaic(
                 folderPreviewFrames,
-                Modifier.matchParentSize().clip(AppShapeScale.medium).thumbnailReveal(previewReveal),
+                Modifier.matchParentSize().clip(designColors.mediaShape).thumbnailReveal(previewReveal),
               )
             } else if (resolvedThumbnail != null) {
               androidx.compose.foundation.Image(
                 bitmap = resolvedThumbnail,
                 contentDescription = null,
-                modifier = Modifier.matchParentSize().clip(AppShapeScale.medium).thumbnailReveal(previewReveal),
+                modifier = Modifier.matchParentSize().clip(designColors.mediaShape).thumbnailReveal(previewReveal),
                 contentScale = ContentScale.Crop,
               )
             } else {
@@ -409,6 +472,9 @@ fun FolderCard(
                 name = folder.name,
                 path = folder.path,
                 customIcon = customIcon,
+                iconDesignIndex = resolvedUiConfig.folderIconDesignIndex,
+                containerDesignIndex = folderIconContainerDesignIndex,
+                containerOpacity = folderIconContainerOpacity,
                 contentDescription =
                   androidx.compose.ui.res
                     .stringResource(app.gyrolet.mpvrx.R.string.ui_folder),
@@ -418,7 +484,7 @@ fun FolderCard(
                       it,
                     )
                   } ?: Modifier.fillMaxWidth().aspectRatio(aspect),
-                tint = MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f),
+                tint = folderPlaceholderTint,
               )
             }
 
@@ -450,6 +516,15 @@ fun FolderCard(
                   Modifier
                     .align(Alignment.TopStart)
                     .padding(6.dp),
+              )
+            }
+
+            if (resolvedUiConfig.showWatchEyeStatus && (isRecentlyPlayed || watchSummary != null)) {
+              FolderWatchEyeBadge(
+                isLastPlayed = isRecentlyPlayed,
+                designId = resolvedUiConfig.watchEyeDesignIndex,
+                opacity = resolvedUiConfig.watchEyeOpacity,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = if (isPinned) 30.dp else 6.dp, top = 6.dp),
               )
             }
 
@@ -526,6 +601,15 @@ fun FolderCard(
               color = MaterialTheme.colorScheme.onSurfaceVariant.onWallpaper(),
             )
           }
+          if (watchSummary != null) {
+            FlowRow(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(4.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              FolderWatchSummaryChips(watchSummary, capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity, currentTimeMillis)
+            }
+          }
           if (customChipContent != null) {
             FlowRow(
               modifier = Modifier.fillMaxWidth(),
@@ -548,6 +632,7 @@ fun FolderCard(
             modifier =
               Modifier
                 .size(listThumbnailSize)
+                .clip(designColors.mediaShape)
                 .tvFocusHighlight(AppShapeScale.medium, focusedScale = 1.03f)
                 .mediaCardClickable(
                   onClick = onThumbClick,
@@ -559,7 +644,7 @@ fun FolderCard(
               androidx.compose.foundation.Image(
                 bitmap = thumbnail,
                 contentDescription = null,
-                modifier = Modifier.matchParentSize().clip(AppShapeScale.medium),
+                modifier = Modifier.matchParentSize().clip(designColors.mediaShape),
                 contentScale = ContentScale.Crop,
               )
             } else {
@@ -567,11 +652,14 @@ fun FolderCard(
                 name = folder.name,
                 path = folder.path,
                 customIcon = customIcon,
+                iconDesignIndex = resolvedUiConfig.folderIconDesignIndex,
+                containerDesignIndex = folderIconContainerDesignIndex,
+                containerOpacity = folderIconContainerOpacity,
                 contentDescription =
                   androidx.compose.ui.res
                     .stringResource(app.gyrolet.mpvrx.R.string.ui_folder),
                 modifier = placeholderIconSize?.let { Modifier.size(it) } ?: Modifier.matchParentSize(),
-                tint = MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f),
+                tint = folderPlaceholderTint,
               )
             }
 
@@ -604,6 +692,15 @@ fun FolderCard(
                   Modifier
                     .align(Alignment.TopStart)
                     .padding(4.dp),
+              )
+            }
+
+            if (resolvedUiConfig.showWatchEyeStatus && (isRecentlyPlayed || watchSummary != null)) {
+              FolderWatchEyeBadge(
+                isLastPlayed = isRecentlyPlayed,
+                designId = resolvedUiConfig.watchEyeDesignIndex,
+                opacity = resolvedUiConfig.watchEyeOpacity,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = if (isPinned) 28.dp else 4.dp, top = 4.dp),
               )
             }
           }
@@ -673,8 +770,8 @@ fun FolderCard(
 
               // Hide chips at storage root level (when videoCount is 0)
               if (showTotalVideosChip && folder.videoCount > 0) {
-                Text(
-                  androidx.compose.ui.res.pluralStringResource(
+                MetadataCapsule(
+                  text = androidx.compose.ui.res.pluralStringResource(
                     when {
                       isAudioOnly -> R.plurals.folder_song_count
                       includeAudio -> R.plurals.folder_media_item_count
@@ -683,66 +780,112 @@ fun FolderCard(
                     folder.videoCount,
                     folder.videoCount,
                   ),
-                  style = MaterialTheme.typography.labelSmall,
-                  modifier =
-                    Modifier
-                      .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
-                      ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
+                  designId = capsuleDesignIndex,
+                  paletteId = capsulePaletteIndex,
+                  opacity = capsuleOpacity,
                 )
                 hasChip = true
               }
 
               if (showTotalSizeChip && folder.totalSize > 0) {
-                Text(
-                  formatFileSize(folder.totalSize),
-                  style = MaterialTheme.typography.labelSmall,
-                  modifier =
-                    Modifier
-                      .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
-                      ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
-                )
+                MetadataCapsule(formatFileSize(folder.totalSize), capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
                 hasChip = true
               }
 
               if (showTotalDurationChip && folder.totalDuration > 0) {
-                Text(
-                  formatDuration(folder.totalDuration),
-                  style = MaterialTheme.typography.labelSmall,
-                  modifier =
-                    Modifier
-                      .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
-                      ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
-                )
+                MetadataCapsule(formatDuration(folder.totalDuration), capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
                 hasChip = true
               }
 
               if (showDateChip && folder.lastModified > 0) {
-                Text(
-                  formatDate(folder.lastModified),
-                  style = MaterialTheme.typography.labelSmall,
-                  modifier =
-                    Modifier
-                      .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        AppShapeScale.small,
-                      ).padding(horizontal = 8.dp, vertical = 4.dp),
-                  color = MaterialTheme.colorScheme.onSurface,
-                )
+                MetadataCapsule(formatDate(folder.lastModified), capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity)
+              }
+              if (watchSummary != null) {
+                FolderWatchSummaryChips(watchSummary, capsuleDesignIndex, capsulePaletteIndex, capsuleOpacity, currentTimeMillis)
               }
             }
           }
         }
       }
     }
+  }
+}
+
+@Composable
+internal fun rememberPlaybackClockMillis(): Long {
+  var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+  LaunchedEffect(Unit) {
+    while (true) {
+      delay(60_000L)
+      nowMillis = System.currentTimeMillis()
+    }
+  }
+  return nowMillis
+}
+
+@Composable
+private fun FolderWatchEyeBadge(
+  isLastPlayed: Boolean,
+  designId: Int,
+  opacity: Float,
+  modifier: Modifier = Modifier,
+) {
+  val tint = if (isLastPlayed) Color(0xFF2EAD66) else Color(0xFFE53935)
+  val alpha = opacity.coerceIn(0f, 1f)
+  Surface(
+    modifier = modifier,
+    shape = AppearanceDesignLibrary.shape(designId),
+    color = tint.copy(alpha = 0.22f * alpha),
+    contentColor = tint.copy(alpha = alpha),
+  ) {
+    Icon(
+      imageVector = Icons.RoundedFilled.Visibility,
+      contentDescription = androidx.compose.ui.res.stringResource(
+        if (isLastPlayed) R.string.watch_eye_last_played else R.string.watch_eye_previous_record,
+      ),
+      modifier = Modifier.padding(3.dp).size(12.dp),
+      tint = tint.copy(alpha = alpha),
+    )
+  }
+}
+
+@Composable
+private fun FolderWatchSummaryChips(
+  summary: FolderWatchSummary,
+  designId: Int,
+  paletteId: Int,
+  opacity: Float,
+  nowMillis: Long,
+) {
+  if (summary.watchedVideoCount > 0) {
+    MetadataCapsule(
+      text = androidx.compose.ui.res.stringResource(R.string.folder_watch_watched_count, summary.watchedVideoCount),
+      designId = designId,
+      paletteId = paletteId,
+      opacity = opacity,
+    )
+  }
+  if (summary.inProgressVideoCount > 0) {
+    MetadataCapsule(
+      text = androidx.compose.ui.res.stringResource(R.string.folder_watch_in_progress_count, summary.inProgressVideoCount),
+      designId = designId,
+      paletteId = paletteId,
+      opacity = opacity,
+    )
+  }
+  summary.lastPlayedAtMillis?.let { timestamp ->
+    val relativeTime =
+      android.text.format.DateUtils.getRelativeTimeSpanString(
+        timestamp,
+        nowMillis,
+        android.text.format.DateUtils.MINUTE_IN_MILLIS,
+      ).toString()
+    MetadataCapsule(
+      text = androidx.compose.ui.res.stringResource(R.string.folder_watch_last_played, relativeTime),
+      designId = designId,
+      paletteId = paletteId,
+      opacity = opacity,
+    )
   }
 }
 

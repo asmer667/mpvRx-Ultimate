@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -53,6 +54,13 @@ import app.gyrolet.mpvrx.preferences.ThumbnailMode
 import app.gyrolet.mpvrx.preferences.TreeFlattenDepth
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
 import app.gyrolet.mpvrx.presentation.components.ConfirmDialog
+import app.gyrolet.mpvrx.ui.browser.cards.FolderIconDesignDialog
+import app.gyrolet.mpvrx.ui.browser.cards.IconContainerDesignDialog
+import app.gyrolet.mpvrx.ui.browser.cards.CapsuleDesignDialog
+import app.gyrolet.mpvrx.ui.browser.cards.AppearanceBarDesignDialog
+import app.gyrolet.mpvrx.ui.browser.cards.AppearanceBarKind
+import app.gyrolet.mpvrx.ui.browser.cards.MediaCardDesignDialog
+import app.gyrolet.mpvrx.ui.browser.cards.MediaCardDesigns
 import app.gyrolet.mpvrx.ui.components.AppToastType
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
@@ -60,10 +68,12 @@ import app.gyrolet.mpvrx.ui.player.BackAnimationStyle
 import app.gyrolet.mpvrx.ui.player.ControlsAnimationStyle
 import app.gyrolet.mpvrx.ui.player.VideoOpenAnimation
 import app.gyrolet.mpvrx.ui.preferences.components.PreferenceAction
+import app.gyrolet.mpvrx.ui.preferences.components.DesignModePreference
 import app.gyrolet.mpvrx.ui.preferences.components.RestartRequiredDialog
 import app.gyrolet.mpvrx.ui.preferences.components.SwitchPreference
 import app.gyrolet.mpvrx.ui.preferences.components.ThemePicker
 import app.gyrolet.mpvrx.ui.theme.CustomThemeDefinition
+import app.gyrolet.mpvrx.ui.theme.AppDesignMode
 import app.gyrolet.mpvrx.ui.theme.DarkMode
 import app.gyrolet.mpvrx.ui.theme.LocalThemeTransitionState
 import app.gyrolet.mpvrx.ui.theme.WALLPAPER_DERIVED_THEME_NAME
@@ -104,10 +114,34 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
     val themeTransition = LocalThemeTransitionState.current
 
     val darkMode by preferences.darkMode.collectAsState()
+    val designMode by preferences.designMode.collectAsState()
     val appTheme by preferences.appTheme.collectAsState()
     val customTheme by preferences.customTheme.collectAsState()
     val selectedCustomThemeName by preferences.selectedCustomThemeName.collectAsState()
     val customWallpaperUri by preferences.customWallpaperUri.collectAsState()
+    val folderCardDesign by preferences.folderCardDesign.collectAsState()
+    val videoCardDesign by preferences.videoCardDesign.collectAsState()
+    val folderIconDesign by preferences.folderIconDesign.collectAsState()
+    val folderIconContainerDesign by preferences.folderIconContainerDesign.collectAsState()
+    val folderCardOpacity by preferences.folderCardOpacity.collectAsState()
+    val videoCardOpacity by preferences.videoCardOpacity.collectAsState()
+    val folderIconContainerOpacity by preferences.folderIconContainerOpacity.collectAsState()
+    val capsuleDesign by preferences.capsuleDesign.collectAsState()
+    val capsulePalette by preferences.capsulePalette.collectAsState()
+    val capsuleOpacity by preferences.capsuleOpacity.collectAsState()
+    val randomizeCapsulesOnEntryExit by preferences.randomizeCapsulesOnEntryExit.collectAsState()
+    val browserTopBarDesign by preferences.browserTopBarDesign.collectAsState()
+    val browserTopBarOpacity by preferences.browserTopBarOpacity.collectAsState()
+    val navigationBarDesign by preferences.navigationBarDesign.collectAsState()
+    val navigationBarOpacity by preferences.navigationBarOpacity.collectAsState()
+    val seekbarDesign by preferences.seekbarDesign.collectAsState()
+    val seekbarOpacity by preferences.seekbarOpacity.collectAsState()
+    val watchEyeDesign by preferences.watchEyeDesign.collectAsState()
+    val watchEyeOpacity by preferences.watchEyeOpacity.collectAsState()
+    val showWatchEyeStatus by preferences.showWatchEyeStatus.collectAsState()
+    val amoledMode by preferences.amoledMode.collectAsState()
+    val navigationBarGlow by preferences.navigationBarGlow.collectAsState()
+    val connectedMiniPlayerNavigation by preferences.connectedMiniPlayerNavigation.collectAsState()
     var changingThumbnailGenerator by remember { mutableStateOf(false) }
     var pendingThumbnailMode by remember { mutableStateOf<ThumbnailMode?>(null) }
     var pendingAppUiScale by remember { mutableStateOf<Float?>(null) }
@@ -117,6 +151,19 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
       if (searchTarget?.screen == AppearancePreferencesScreen) isThemeSectionExpanded = true
     }
     var isAppFontSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var isFolderDesignPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isVideoDesignPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isFolderIconPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isDesignCenterOpen by rememberSaveable { mutableStateOf(false) }
+    var isIconContainerPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isCapsulePickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isTopBarPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isBottomBarPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isSeekbarPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isWatchEyePickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isTransparencyDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var isThemeOptionsDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var isMotionDialogOpen by rememberSaveable { mutableStateOf(false) }
     val backgroundType by preferences.backgroundType.collectAsState()
     val storedThumbnailMode by browserPreferences.thumbnailMode.collectAsState()
     val thumbnailGenerator by browserPreferences.thumbnailGenerator.collectAsState()
@@ -139,7 +186,7 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
 
     // Determine if we're in dark mode for theme preview
     val isDarkMode =
-      when (darkMode) {
+      designMode.forceDarkTheme ?: when (darkMode) {
         DarkMode.Dark -> true
         DarkMode.Light -> false
         DarkMode.System -> systemDarkTheme
@@ -210,6 +257,186 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
       )
     }
 
+    if (isDesignCenterOpen) {
+      AppearanceDesignCenterDialog(
+        onDismiss = { isDesignCenterOpen = false },
+        onSelect = { section ->
+          when (section) {
+            AppearanceDesignSection.FolderCards -> isFolderDesignPickerOpen = true
+            AppearanceDesignSection.VideoCards -> isVideoDesignPickerOpen = true
+            AppearanceDesignSection.FolderIcons -> isFolderIconPickerOpen = true
+            AppearanceDesignSection.IconContainers -> isIconContainerPickerOpen = true
+            AppearanceDesignSection.Capsules -> isCapsulePickerOpen = true
+            AppearanceDesignSection.ColorsAndThemes -> isThemeOptionsDialogOpen = true
+            AppearanceDesignSection.TopBar -> isTopBarPickerOpen = true
+            AppearanceDesignSection.BottomBar -> isBottomBarPickerOpen = true
+            AppearanceDesignSection.Seekbar -> isSeekbarPickerOpen = true
+            AppearanceDesignSection.WatchEye -> isWatchEyePickerOpen = true
+            AppearanceDesignSection.Transparency -> isTransparencyDialogOpen = true
+            AppearanceDesignSection.Motion -> isMotionDialogOpen = true
+          }
+        },
+      )
+    }
+
+    if (isFolderDesignPickerOpen) {
+      MediaCardDesignDialog(
+        title = stringResource(R.string.pref_folder_card_design_title),
+        selectedId = folderCardDesign,
+        isVideo = false,
+        onDismiss = { isFolderDesignPickerOpen = false },
+        onApply = { design ->
+          preferences.folderCardDesign.set(design)
+        },
+      )
+    }
+    if (isVideoDesignPickerOpen) {
+      MediaCardDesignDialog(
+        title = stringResource(R.string.pref_video_card_design_title),
+        selectedId = videoCardDesign,
+        isVideo = true,
+        onDismiss = { isVideoDesignPickerOpen = false },
+        onApply = { design ->
+          preferences.videoCardDesign.set(design)
+        },
+      )
+    }
+    if (isFolderIconPickerOpen) {
+      FolderIconDesignDialog(
+        selectedId = folderIconDesign,
+        onDismiss = { isFolderIconPickerOpen = false },
+        onApply = { design ->
+          preferences.folderIconDesign.set(design)
+        },
+      )
+    }
+    if (isIconContainerPickerOpen) {
+      IconContainerDesignDialog(
+        selectedId = folderIconContainerDesign,
+        onDismiss = { isIconContainerPickerOpen = false },
+        onApply = { design ->
+          preferences.folderIconContainerDesign.set(design)
+        },
+      )
+    }
+    if (isCapsulePickerOpen) {
+      CapsuleDesignDialog(
+        selectedDesignId = capsuleDesign,
+        selectedPaletteId = capsulePalette,
+        selectedOpacity = capsuleOpacity,
+        randomizeOnEntryExit = randomizeCapsulesOnEntryExit,
+        onDismiss = { isCapsulePickerOpen = false },
+        onApply = { design, palette, opacity, randomize ->
+          preferences.capsuleDesign.set(design)
+          preferences.capsulePalette.set(palette)
+          preferences.capsuleOpacity.set(opacity.coerceIn(0f, 1f))
+          preferences.randomizeCapsulesOnEntryExit.set(randomize)
+        },
+      )
+    }
+    if (isTopBarPickerOpen) {
+      AppearanceBarDesignDialog(
+        title = stringResource(R.string.appearance_top_bar_design_title),
+        kind = AppearanceBarKind.TopBar,
+        selectedId = browserTopBarDesign,
+        selectedOpacity = browserTopBarOpacity,
+        onDismiss = { isTopBarPickerOpen = false },
+        onApply = { design, opacity ->
+          preferences.browserTopBarDesign.set(design)
+          preferences.browserTopBarOpacity.set(opacity.coerceIn(0f, 1f))
+        },
+      )
+    }
+    if (isBottomBarPickerOpen) {
+      AppearanceBarDesignDialog(
+        title = stringResource(R.string.appearance_bottom_bar_design_title),
+        kind = AppearanceBarKind.BottomBar,
+        selectedId = navigationBarDesign,
+        selectedOpacity = navigationBarOpacity,
+        onDismiss = { isBottomBarPickerOpen = false },
+        onApply = { design, opacity ->
+          preferences.navigationBarDesign.set(design)
+          preferences.navigationBarOpacity.set(opacity.coerceIn(0f, 1f))
+        },
+      )
+    }
+    if (isSeekbarPickerOpen) {
+      AppearanceBarDesignDialog(
+        title = stringResource(R.string.appearance_seekbar_design_title),
+        kind = AppearanceBarKind.Seekbar,
+        selectedId = seekbarDesign,
+        selectedOpacity = seekbarOpacity,
+        onDismiss = { isSeekbarPickerOpen = false },
+        onApply = { design, opacity ->
+          preferences.seekbarDesign.set(design)
+          preferences.seekbarOpacity.set(opacity.coerceIn(0f, 1f))
+        },
+      )
+    }
+    if (isWatchEyePickerOpen) {
+      WatchEyeDesignDialog(
+        selectedDesignId = watchEyeDesign,
+        selectedOpacity = watchEyeOpacity,
+        showEye = showWatchEyeStatus,
+        onDismiss = { isWatchEyePickerOpen = false },
+        onApply = { design, opacity, show ->
+          preferences.watchEyeDesign.set(design)
+          preferences.watchEyeOpacity.set(opacity.coerceIn(0f, 1f))
+          preferences.showWatchEyeStatus.set(show)
+        },
+      )
+    }
+    if (isTransparencyDialogOpen) {
+      AppearanceTransparencyDialog(
+        folderCard = folderCardOpacity,
+        videoCard = videoCardOpacity,
+        iconContainer = folderIconContainerOpacity,
+        capsule = capsuleOpacity,
+        topBar = browserTopBarOpacity,
+        bottomBar = navigationBarOpacity,
+        seekbar = seekbarOpacity,
+        onDismiss = { isTransparencyDialogOpen = false },
+        onApply = { folderCard, videoCard, iconContainer, capsule, topBar, bottomBar, seekbar ->
+          preferences.folderCardOpacity.set(folderCard.coerceIn(0f, 1f))
+          preferences.videoCardOpacity.set(videoCard.coerceIn(0f, 1f))
+          preferences.folderIconContainerOpacity.set(iconContainer.coerceIn(0f, 1f))
+          preferences.capsuleOpacity.set(capsule.coerceIn(0f, 1f))
+          preferences.browserTopBarOpacity.set(topBar.coerceIn(0f, 1f))
+          preferences.navigationBarOpacity.set(bottomBar.coerceIn(0f, 1f))
+          preferences.seekbarOpacity.set(seekbar.coerceIn(0f, 1f))
+          isTransparencyDialogOpen = false
+        },
+      )
+    }
+    if (isThemeOptionsDialogOpen) {
+      AppearanceThemeOptionsDialog(
+        selectedMode = darkMode,
+        amoledMode = amoledMode,
+        onDismiss = { isThemeOptionsDialogOpen = false },
+        onApply = { mode, amoled ->
+          preferences.darkMode.set(mode)
+          preferences.amoledMode.set(amoled)
+          isThemeOptionsDialogOpen = false
+        },
+        onOpenCustomColors = {
+          isThemeOptionsDialogOpen = false
+          backstack.navigateTo(CustomThemeEditorScreen())
+        },
+      )
+    }
+    if (isMotionDialogOpen) {
+      AppearanceMotionDialog(
+        navigationGlow = navigationBarGlow,
+        connectedNavigation = connectedMiniPlayerNavigation,
+        onDismiss = { isMotionDialogOpen = false },
+        onApply = { glow, connected ->
+          preferences.navigationBarGlow.set(glow)
+          preferences.connectedMiniPlayerNavigation.set(connected)
+          isMotionDialogOpen = false
+        },
+      )
+    }
+
     Scaffold(
       topBar = {
         SettingsTopAppBar(
@@ -231,8 +458,23 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
               .then(settingsHighlight),
         ) {
           item {
+            ExpressivePreferenceGroup {
+              Preference(
+                title = { Text(stringResource(R.string.appearance_design_center_title)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.appearance_design_center_summary),
+                    color = MaterialTheme.colorScheme.outline,
+                  )
+                },
+                onClick = { isDesignCenterOpen = true },
+                action = PreferenceAction.Dialog,
+              )
+            }
+          }
+          item {
             PreferenceSectionHeader(
-              position = PreferenceSectionPosition.First,
+              position = PreferenceSectionPosition.Middle,
               title = stringResource(id = R.string.pref_appearance_category_theme),
               modifier = Modifier.settingsSearchTarget(R.string.pref_appearance_title),
             )
@@ -262,7 +504,7 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                     fontWeight = FontWeight.SemiBold,
                   )
                   Text(
-                    text = "${stringResource(darkMode.titleRes)} · $selectedThemeLabel",
+                    text = "${stringResource(designMode.titleRes)} · ${stringResource(darkMode.titleRes)} · $selectedThemeLabel",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                   )
@@ -284,6 +526,22 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                 Column {
                   PreferenceDivider()
 
+                  DesignModePreference(
+                    currentMode = designMode,
+                    modifier = Modifier.settingsSearchTarget(R.string.pref_appearance_design_mode_title),
+                    onModeSelected = { mode ->
+                      if (mode != designMode && themeTransition?.isAnimating != true) {
+                        themeTransition?.startTransition(Offset.Zero)
+                        scope.launch {
+                          delay(50)
+                          preferences.designMode.set(mode)
+                        }
+                      }
+                    },
+                  )
+
+                  PreferenceDivider()
+
                   Column(modifier = Modifier.padding(vertical = 8.dp)) {
                     MultiChoiceSegmentedButton(
                       choices =
@@ -299,6 +557,7 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                           themeTransition?.startTransition(position)
                           scope.launch {
                             delay(50)
+                            preferences.designMode.set(AppDesignMode.Original)
                             preferences.darkMode.set(DarkMode.entries[index])
                           }
                         }
@@ -316,12 +575,13 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                     isDarkMode = isDarkMode,
                     amoledMode = amoledMode,
                     onThemeSelected = { theme, position ->
-                      if ((theme != appTheme || selectedCustomThemeName.isNotBlank()) &&
+                      if ((theme != appTheme || selectedCustomThemeName.isNotBlank() || designMode != AppDesignMode.Original) &&
                         themeTransition?.isAnimating != true
                       ) {
                         themeTransition?.startTransition(position)
                         scope.launch {
                           delay(50)
+                          preferences.designMode.set(AppDesignMode.Original)
                           preferences.appTheme.set(theme)
                           preferences.selectedCustomThemeName.set("")
                         }
@@ -329,10 +589,13 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                     },
                     onAddCustomTheme = { backstack.navigateTo(CustomThemeEditorScreen()) },
                     onCustomThemeSelected = { theme, position ->
-                      if (theme.name != selectedCustomThemeName && themeTransition?.isAnimating != true) {
+                      if ((theme.name != selectedCustomThemeName || designMode != AppDesignMode.Original) &&
+                        themeTransition?.isAnimating != true
+                      ) {
                         themeTransition?.startTransition(position)
                         scope.launch {
                           delay(50)
+                          preferences.designMode.set(AppDesignMode.Original)
                           preferences.selectedCustomThemeName.set(theme.name)
                         }
                       }
@@ -399,6 +662,7 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                           )
                           scope.launch {
                             delay(50)
+                            preferences.designMode.set(AppDesignMode.Original)
                             preferences.amoledMode.set(newValue)
                           }
                         }
@@ -474,6 +738,57 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                   }
                 }
               }
+            }
+          }
+
+          item {
+            PreferenceSectionHeader(
+              position = PreferenceSectionPosition.Middle,
+              title = stringResource(R.string.pref_media_card_designs_title),
+            )
+          }
+
+          item {
+            ExpressivePreferenceGroup {
+              Preference(
+                title = { Text(stringResource(R.string.pref_folder_card_design_title)) },
+                summary = {
+                  Text(
+                    "${MediaCardDesigns.get(folderCardDesign).title} · 150 previews",
+                    color = MaterialTheme.colorScheme.outline,
+                  )
+                },
+                onClick = { isFolderDesignPickerOpen = true },
+                action = PreferenceAction.Dialog,
+              )
+              PreferenceDivider()
+              Preference(
+                title = { Text(stringResource(R.string.pref_video_card_design_title)) },
+                summary = {
+                  Text(
+                    "${MediaCardDesigns.getVideo(videoCardDesign).title} · 150 previews",
+                    color = MaterialTheme.colorScheme.outline,
+                  )
+                },
+                onClick = { isVideoDesignPickerOpen = true },
+                action = PreferenceAction.Dialog,
+              )
+              PreferenceDivider()
+              Preference(
+                title = { Text(stringResource(R.string.pref_folder_icon_design_title)) },
+                summary = {
+                  Text(
+                    if (folderIconDesign < 0) {
+                      stringResource(R.string.pref_folder_icon_auto)
+                    } else {
+                      stringResource(R.string.pref_folder_icon_selected, folderIconDesign + 1)
+                    },
+                    color = MaterialTheme.colorScheme.outline,
+                  )
+                },
+                onClick = { isFolderIconPickerOpen = true },
+                action = PreferenceAction.Dialog,
+              )
             }
           }
 

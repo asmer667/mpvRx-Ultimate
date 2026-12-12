@@ -45,6 +45,7 @@ import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusGroup
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.player.controls.components.tvInitialFocus
 import app.gyrolet.mpvrx.ui.theme.AppTheme
+import app.gyrolet.mpvrx.ui.theme.AppDesignMode
 import app.gyrolet.mpvrx.ui.theme.CustomThemeDefinition
 import app.gyrolet.mpvrx.ui.theme.DarkMode
 import app.gyrolet.mpvrx.ui.theme.WallpaperScaleMode
@@ -66,6 +67,7 @@ class AppearancePreferences(
   private val television = DeviceFormFactor.isTelevision(context)
 
   val darkMode = preferenceStore.getEnum("dark_mode", DarkMode.System)
+  val designMode = preferenceStore.getEnum("app_design_mode", AppDesignMode.Original)
   val appTheme = preferenceStore.getEnum("app_theme", AppTheme.Lavender)
   val customTheme = preferenceStore.getString("custom_theme", "")
   val selectedCustomThemeName = preferenceStore.getString("selected_custom_theme_name", "")
@@ -112,6 +114,28 @@ class AppearancePreferences(
   val googleFontRevision = preferenceStore.getInt("google_font_revision", 0)
   val appUiScale = preferenceStore.getFloat("app_ui_scale", 0.95f)
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
+  // Shared style IDs let the appearance library apply one cached design to every media card.
+  val folderCardDesign = preferenceStore.getInt("folder_card_design", 0)
+  val videoCardDesign = preferenceStore.getInt("video_card_design", 0)
+  val folderIconDesign = preferenceStore.getInt("folder_icon_design", -1)
+  val folderIconContainerDesign = preferenceStore.getInt("folder_icon_container_design", 0)
+  val folderCardOpacity = preferenceStore.getFloat("folder_card_opacity", 1f)
+  val videoCardOpacity = preferenceStore.getFloat("video_card_opacity", 1f)
+  val folderIconContainerOpacity = preferenceStore.getFloat("folder_icon_container_opacity", 0.22f)
+  // Metadata capsules have geometry, palette and transparency controls independent from cards.
+  val capsuleDesign = preferenceStore.getInt("metadata_capsule_design", 0)
+  val capsulePalette = preferenceStore.getInt("metadata_capsule_palette", 0)
+  val capsuleOpacity = preferenceStore.getFloat("metadata_capsule_opacity", 0.92f)
+  val randomizeCapsulesOnEntryExit = preferenceStore.getBoolean("randomize_capsules_on_entry_exit", false)
+  val browserTopBarDesign = preferenceStore.getInt("browser_top_bar_design", 0)
+  val browserTopBarOpacity = preferenceStore.getFloat("browser_top_bar_opacity", 0.92f)
+  val navigationBarDesign = preferenceStore.getInt("navigation_bar_design", 0)
+  val navigationBarOpacity = preferenceStore.getFloat("navigation_bar_opacity", 0.92f)
+  val seekbarDesign = preferenceStore.getInt("seekbar_design", 0)
+  val seekbarOpacity = preferenceStore.getFloat("seekbar_opacity", 1f)
+  val watchEyeDesign = preferenceStore.getInt("watch_eye_design", 0)
+  val watchEyeOpacity = preferenceStore.getFloat("watch_eye_opacity", 1f)
+  val showWatchEyeStatus = preferenceStore.getBoolean("show_watch_eye_status", true)
   val forceDarkPlayerButtonsBackground = preferenceStore.getBoolean("force_dark_player_buttons_background", false)
   val showMediaFormatBadges = preferenceStore.getBoolean("show_media_format_badges", true)
   val colorizeMediaFormatBadges = preferenceStore.getBoolean("colorize_media_format_badges", true)

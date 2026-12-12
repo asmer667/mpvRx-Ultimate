@@ -10,6 +10,7 @@
 package app.gyrolet.mpvrx.ui.browser
 
 import android.annotation.SuppressLint
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -129,6 +130,8 @@ import app.gyrolet.mpvrx.preferences.MediaServerPreferences
 import app.gyrolet.mpvrx.preferences.MusicSourceProvider
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
+import app.gyrolet.mpvrx.ui.browser.cards.AppearanceBarDesigns
+import app.gyrolet.mpvrx.ui.browser.cards.RememberCapsuleRandomizer
 import app.gyrolet.mpvrx.presentation.Screen
 import app.gyrolet.mpvrx.presentation.components.ProvideLiquidGlassBackdrop
 import app.gyrolet.mpvrx.ui.browser.fab.LocalFabTrailingInset
@@ -147,8 +150,10 @@ import app.gyrolet.mpvrx.ui.player.controls.components.rememberTvInitialFocusReq
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.player.controls.components.tvInitialFocus
 import app.gyrolet.mpvrx.ui.theme.AppMotion
+import app.gyrolet.mpvrx.ui.theme.AppDesignMode
 import app.gyrolet.mpvrx.ui.theme.LocalAppBackgroundBackdrop
 import app.gyrolet.mpvrx.ui.theme.wallpaperAwareBackgroundColor
+import app.gyrolet.mpvrx.utils.device.DevicePerformance
 import app.gyrolet.mpvrx.ui.tv.RegisterTvContentFocus
 import app.gyrolet.mpvrx.ui.tv.TvEdgeToEdgeScreen
 import app.gyrolet.mpvrx.ui.tv.TvFocusMemory
@@ -243,6 +248,7 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
   override fun Content() {
     val backStack = LocalBackStack.current
     val appearancePreferences = koinInject<AppearancePreferences>()
+    RememberCapsuleRandomizer(appearancePreferences)
     val playerPreferences = koinInject<PlayerPreferences>()
     val navStyle by playerPreferences.appBackStyle.collectAsState()
     val animSpeed by playerPreferences.animationSpeed.collectAsState()
@@ -260,6 +266,14 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
     val showNetworkTab by appearancePreferences.showNetworkTab.collectAsState()
     val showJellyfinTab by appearancePreferences.showJellyfinTab.collectAsState()
     val liquidGlassEnabled by appearancePreferences.liquidGlassEnabled.collectAsState()
+    val designMode by appearancePreferences.designMode.collectAsState()
+    // Glass mode uses the existing browser backdrop path only for navigation surfaces. It does not
+    // change liquidGlassEnabled, MPVView, or the player renderer/HDR path.
+    val glassModeCanBlurNavigation =
+      designMode == AppDesignMode.Glass &&
+        !DevicePerformance.isLowEnd &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val browserGlassEnabled = liquidGlassEnabled || glassModeCanBlurNavigation
     val legacyNavigationBar by appearancePreferences.legacyNavigationBar.collectAsState()
     val progressiveNavigationBlur by appearancePreferences.progressiveNavigationBlur.collectAsState()
     val appBackgroundBackdrop = LocalAppBackgroundBackdrop.current
@@ -621,7 +635,7 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
           pagerState = pagerState,
           hazeBackdrop = navigationBackdrop,
           kyantBackdrop = liquidNavigationBackdrop,
-          liquidGlassEnabled = liquidGlassEnabled,
+          liquidGlassEnabled = browserGlassEnabled,
           modifier = modifier,
         )
       }
@@ -689,9 +703,9 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
               Modifier
                 .fillMaxSize()
                 .padding(tvContentPadding)
-                .then(if (liquidGlassEnabled) Modifier.layerBackdrop(liquidLayerBackdrop) else Modifier)
+                .then(if (browserGlassEnabled) Modifier.layerBackdrop(liquidLayerBackdrop) else Modifier)
                 .then(
-                  if (!legacyNavigationBar && (!liquidGlassEnabled || progressiveNavigationBlur)) {
+                  if (!legacyNavigationBar && (!browserGlassEnabled || progressiveNavigationBlur)) {
                     Modifier.hazeSource(navigationBackdrop)
                   } else {
                     Modifier
@@ -743,9 +757,9 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
                       }
                     }
                   }.nestedScroll(NavigationBarState.navScrollConnection)
-                  .then(if (liquidGlassEnabled) Modifier.layerBackdrop(liquidLayerBackdrop) else Modifier)
+                  .then(if (browserGlassEnabled) Modifier.layerBackdrop(liquidLayerBackdrop) else Modifier)
                   .then(
-                    if (!legacyNavigationBar && (!liquidGlassEnabled || progressiveNavigationBlur)) {
+                    if (!legacyNavigationBar && (!browserGlassEnabled || progressiveNavigationBlur)) {
                       Modifier.hazeSource(navigationBackdrop)
                     } else {
                       Modifier
@@ -977,7 +991,7 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
         // Animated bottom navigation bar with slide animations
         ProvideLiquidGlassBackdrop(
           backdrop = liquidLayerBackdrop,
-          enabled = liquidGlassEnabled,
+          enabled = browserGlassEnabled,
         ) {
           AnimatedVisibility(
             visible = showBottomNavigation,
@@ -1089,7 +1103,7 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
                     pagerState = pagerState,
                     hazeBackdrop = navigationBackdrop,
                     kyantBackdrop = liquidNavigationBackdrop,
-                    liquidGlassEnabled = liquidGlassEnabled,
+                    liquidGlassEnabled = browserGlassEnabled,
                     modifier = navModifier,
                   )
                 }
@@ -1165,6 +1179,9 @@ internal fun ExpressivePillNavigationBar(
     app.gyrolet.mpvrx.ui.utils
       .rememberAppHaptics()
   val glowEnabled by appearancePreferences.navigationBarGlow.collectAsState()
+  val navigationDesignId by appearancePreferences.navigationBarDesign.collectAsState()
+  val navigationOpacity by appearancePreferences.navigationBarOpacity.collectAsState()
+  val navigationDesign = AppearanceBarDesigns.get(navigationDesignId)
   val glowStrength by animateFloatAsState(
     targetValue = if (glowEnabled) 1f else 0f,
     animationSpec = if (reducedMotion) snap() else tween(420, easing = NavigationBarEasing),
@@ -1186,13 +1203,21 @@ internal fun ExpressivePillNavigationBar(
   // Labels animate on every scroll reversal, so their fraction is read while measuring and drawing.
   // The shape needs it only part way through docking, which keeps scrolling from recomposing the bar.
   val navigationShape =
-    remember(labelHeight) {
+    remember(labelHeight, navigationDesignId) {
       derivedStateOf {
         val dock = NavigationBarState.dockProgress
         if (dock <= 0f) {
-          CircleShape
+          AppearanceBarDesigns.shape(navigationDesign.shapeIndex)
         } else {
-          val standaloneCorner = (48.dp + labelHeight * labelFraction) / 2f
+          val baseCorner =
+            when (navigationDesign.shapeIndex) {
+              0, 5 -> 24.dp
+              1, 8 -> 8.dp
+              2, 7 -> 48.dp
+              4, 9 -> 14.dp
+              else -> 20.dp
+            }
+          val standaloneCorner = baseCorner + labelHeight * labelFraction / 2f
           val joiningCorner = standaloneCorner * (1f - dock) + NavigationBarState.connectedDockCorner * dock
           val outsideCorner = standaloneCorner * (1f - dock) + 20.dp * dock
           RoundedCornerShape(
@@ -1219,11 +1244,24 @@ internal fun ExpressivePillNavigationBar(
     }
   }
 
-  val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
-  val accentColor = MaterialTheme.colorScheme.primary
+  val surfaceColor =
+    AppearanceBarDesigns.surfaceColor(
+      navigationDesignId,
+      MaterialTheme.colorScheme.surfaceContainerHigh,
+      navigationOpacity,
+    )
+  val accentColor = AppearanceBarDesigns.accent(navigationDesign.paletteIndex)
   val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
-  val selectedSurface = MaterialTheme.colorScheme.secondaryContainer
-  val selectedContent = MaterialTheme.colorScheme.onSecondaryContainer
+  val selectedSurface =
+    if (navigationDesign.paletteIndex == 0) {
+      MaterialTheme.colorScheme.secondaryContainer.copy(alpha = navigationOpacity.coerceIn(0f, 1f))
+    } else {
+      accentColor.copy(alpha = 0.28f * navigationOpacity.coerceIn(0f, 1f))
+    }
+  val selectedContent =
+    if (navigationDesign.paletteIndex == 0) MaterialTheme.colorScheme.onSecondaryContainer
+    else if (navigationDesign.paletteIndex == 4) MaterialTheme.colorScheme.onSurface
+    else Color.White
 
   val tabRow: @Composable (Boolean) -> Unit = { active ->
     Row(

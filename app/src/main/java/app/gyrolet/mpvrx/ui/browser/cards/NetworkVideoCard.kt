@@ -155,6 +155,10 @@ fun NetworkVideoCard(
   }
 
   val displayName = if (showExtensionField) file.name else file.name.substringBeforeLast('.', file.name)
+  val thumbnailAspectRatio =
+    thumbnail?.let { bitmap ->
+      if (bitmap.width > 0 && bitmap.height > 0) bitmap.width.toFloat() / bitmap.height.toFloat() else null
+    } ?: (16f / 9f)
   val cardShape = rememberMediaSelectionShape(isSelected, isGridMode, selectionNeighbors)
   val selectionColor = animatedSelectionColor(isSelected)
 
@@ -192,8 +196,7 @@ fun NetworkVideoCard(
             modifier =
               Modifier
                 .fillMaxWidth()
-                .aspectRatio(16f / 10f)
-                .clip(AppShapeScale.medium)
+                .aspectRatio(thumbnailAspectRatio)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
           ) {
@@ -205,7 +208,7 @@ fun NetworkVideoCard(
                   androidx.compose.ui.res
                     .stringResource(app.gyrolet.mpvrx.R.string.ui_thumbnail),
                 modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
               )
             } else {
               Icon(
@@ -287,8 +290,7 @@ fun NetworkVideoCard(
             modifier =
               Modifier
                 .width(thumbSizeDp)
-                .aspectRatio(16f / 9f)
-                .clip(AppShapeScale.medium)
+                .aspectRatio(thumbnailAspectRatio)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .mediaCardClickable(
                   onClick = onClick,
@@ -304,7 +306,7 @@ fun NetworkVideoCard(
                   androidx.compose.ui.res
                     .stringResource(app.gyrolet.mpvrx.R.string.ui_thumbnail),
                 modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
               )
             } else {
               Icon(

@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
+import app.gyrolet.mpvrx.ui.browser.cards.AppearanceBarDesigns
 import app.gyrolet.mpvrx.ui.background.SeasonalEvent
 import app.gyrolet.mpvrx.ui.background.rememberSeasonalEvent
 import app.gyrolet.mpvrx.ui.icons.Icon
@@ -80,6 +82,7 @@ import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.ui.theme.DarkMode
 import app.gyrolet.mpvrx.ui.theme.LocalAppWallpaperActive
+import app.gyrolet.mpvrx.ui.theme.LocalMpvRxDesignTokens
 import app.gyrolet.mpvrx.ui.theme.LocalThemeTransitionState
 import app.gyrolet.mpvrx.ui.theme.onWallpaper
 import app.gyrolet.mpvrx.ui.utils.rememberAppHaptics
@@ -211,10 +214,47 @@ fun BrowserTopBar(
   val reducedMotion = AppMotion.shouldReduceMotion()
   val haptics = rememberAppHaptics()
   val toolbarColors = colors ?: browserTopBarColors()
+  val appearancePreferences = koinInject<AppearancePreferences>()
+  val barDesignId by appearancePreferences.browserTopBarDesign.collectAsState()
+  val barOpacity by appearancePreferences.browserTopBarOpacity.collectAsState()
+  val barDesign = AppearanceBarDesigns.get(barDesignId)
+  val barShape = AppearanceBarDesigns.shape(barDesign.shapeIndex)
+  val wallpaperActive = LocalAppWallpaperActive.current
+  val designTokens = LocalMpvRxDesignTokens.current
+  val barContainerColor =
+    if (wallpaperActive) {
+      Color.Transparent
+    } else {
+      toolbarColors.containerColor.copy(
+        alpha = (if (designTokens.glass) designTokens.glassSurfaceAlpha else 1f) * barOpacity.coerceIn(0f, 1f),
+      )
+    }
+  val barAccent = AppearanceBarDesigns.accent(barDesign.paletteIndex)
+  val barAccentStart = designTokens.accentStart ?: barAccent
+  val barAccentEnd = designTokens.accentEnd ?: barAccent
+  val borderAlpha = if (designTokens.glass) designTokens.glassBorderAlpha else 0.34f
   val contentColors = toolbarColors.copy(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)
   AnimatedContent(
     targetState = isInSelectionMode,
-    modifier = modifier.background(toolbarColors.containerColor, BrowserHeaderShape),
+    modifier =
+      modifier
+        .background(barContainerColor, barShape)
+        .then(
+          if (wallpaperActive) {
+            Modifier
+          } else {
+            Modifier.border(
+              0.75.dp,
+              Brush.horizontalGradient(
+                listOf(
+                  barAccentStart.copy(alpha = borderAlpha * barOpacity),
+                  barAccentEnd.copy(alpha = borderAlpha * barOpacity),
+                ),
+              ),
+              barShape,
+            )
+          },
+        ),
     transitionSpec = {
       val enter = fadeIn(tween(if (reducedMotion) 0 else 180))
       val exit = fadeOut(tween(if (reducedMotion) 0 else 100))

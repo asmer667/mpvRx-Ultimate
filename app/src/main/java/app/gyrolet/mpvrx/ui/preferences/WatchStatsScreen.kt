@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -778,7 +779,7 @@ private fun WatchMediaArtwork(media: WatchMediaStats) {
     modifier =
       Modifier
         .size(width = if (isAudio) 48.dp else 68.dp, height = 48.dp)
-        .clip(RoundedCornerShape(12.dp))
+        .then(if (isAudio) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
         .background(MaterialTheme.colorScheme.surfaceContainerHighest),
     contentAlignment = Alignment.Center,
   ) {
@@ -787,8 +788,13 @@ private fun WatchMediaArtwork(media: WatchMediaStats) {
         RemoteImage(
           url = media.artworkUri,
           contentDescription = null,
-          modifier = Modifier.fillMaxSize(),
-          contentScale = ContentScale.Crop,
+          modifier =
+            if (isAudio) {
+              Modifier.fillMaxSize()
+            } else {
+              Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+            },
+          contentScale = if (isAudio) ContentScale.Crop else ContentScale.Fit,
         )
       }
 
@@ -796,8 +802,13 @@ private fun WatchMediaArtwork(media: WatchMediaStats) {
         Image(
           bitmap = generatedThumbnail!!.asImageBitmap(),
           contentDescription = null,
-          modifier = Modifier.fillMaxSize(),
-          contentScale = ContentScale.Crop,
+          modifier =
+            if (isAudio) {
+              Modifier.fillMaxSize()
+            } else {
+              Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+            },
+          contentScale = if (isAudio) ContentScale.Crop else ContentScale.Fit,
         )
       }
 
